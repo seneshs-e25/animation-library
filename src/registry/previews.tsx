@@ -7,6 +7,7 @@ import { GhostFillButton } from "./interactions/button-hovers/ghost-fill-button"
 import { ColorSnapButton } from "./interactions/button-hovers/color-snap-button";
 import { CircleRevealButton } from "./interactions/button-hovers/circle-reveal-button";
 import { OutlineSweepButton } from "./interactions/button-hovers/outline-sweep-button";
+import { SqueezeButton } from "./interactions/button-hovers/squeeze-button";
 import { ZoomImageCard } from "./interactions/image-hovers/zoom-image-card";
 import { VideoHoverCard } from "./interactions/image-hovers/video-hover-card";
 import { RevealLinkCard } from "./interactions/image-hovers/reveal-link-card";
@@ -17,11 +18,14 @@ import { LogoMarquee } from "./animations/carousels/logo-marquee";
 import { CardMarquee } from "./animations/carousels/card-marquee";
 import { IntegrationLogoWall } from "./animations/carousels/integration-logo-wall";
 import { ShowcaseTicker, type ShowcaseItem } from "./animations/carousels/showcase-ticker";
+import { EdgeBendMarquee, type EdgeBendItem } from "./animations/carousels/edge-bend-marquee";
 import { Outfit } from "next/font/google";
 import { StackingCards } from "./animations/pin-scrollers/stacking-cards";
 import { HorizontalScroll } from "./animations/pin-scrollers/horizontal-scroll";
 import { FocusScroll } from "./animations/pin-scrollers/focus-scroll";
 import { CollapsingStack } from "./animations/pin-scrollers/collapsing-stack";
+import { RadialCardScroll } from "./animations/pin-scrollers/radial-card-scroll";
+import { ShowreelExpand } from "./animations/pin-scrollers/showreel-expand";
 import { ExpandingCards } from "./animations/carousels/expanding-cards";
 import { StatCounterCards } from "./animations/carousels/stat-counter-cards";
 import { ExpandingBento, type BentoPanel, type BentoStrip } from "./animations/carousels/expanding-bento";
@@ -32,6 +36,7 @@ import { TestimonialSlider } from "./animations/carousels/testimonial-slider";
 import { ProductTabs, ProductPanel } from "./animations/tabs/product-tabs";
 import { ScrollTextReveal } from "./animations/scroll-triggers/scroll-text-reveal";
 import { CountUp } from "./animations/text-effects/count-up";
+import { SpectrumText } from "./animations/text-effects/spectrum-text";
 import { GradientSweepText } from "./animations/text-effects/gradient-sweep-text";
 import { ScrollShiftHeadline } from "./animations/scroll-triggers/scroll-shift-headline";
 import { RisingHeadline } from "./animations/text-effects/rising-headline";
@@ -45,6 +50,7 @@ import { LineMaskReveal } from "./animations/text-effects/line-mask-reveal";
 import { BlurHighlight } from "./animations/text-effects/blur-highlight";
 import { StretchHeadline } from "./animations/text-effects/stretch-headline";
 import { TextMarquee } from "./animations/text-effects/text-marquee";
+import { GradientWipeReveal } from "./animations/scroll-triggers/gradient-wipe-reveal";
 import { ScrollColorBackground } from "./animations/scroll-triggers/scroll-color-background";
 import { FaqAccordion } from "./animations/accordions/faq-accordion";
 import { ProgressTabs } from "./animations/tabs/progress-tabs";
@@ -58,6 +64,7 @@ import { Curtain } from "./shaders/backgrounds/curtain";
 import { LayerCascade } from "./shaders/backgrounds/layer-cascade";
 import { RibbonWave } from "./shaders/backgrounds/ribbon-wave";
 import { PrismFlow } from "./shaders/backgrounds/prism-flow";
+import { GradientGenerator } from "@/components/gradient-generator";
 import { NeonMarble } from "./shaders/backgrounds/neon-marble";
 
 /** The four "problem" cards from the Seemplicity homepage, with its live images and copy. */
@@ -113,6 +120,34 @@ function SeemplicityCard({ image, title, lead, body }: (typeof seemplicityProble
         </div>
       </div>
     </div>
+  );
+}
+
+/** The six case-study cards from the Huge homepage, with its live images and copy. */
+const hugeImage = (path: string) => `https://images.contentstack.io/v3/assets/blt92018a2de1445ae9/${path}?width=1000&quality=75&auto=webp`;
+const hugeCases = [
+  { image: hugeImage("bltebfc01af30e81f94/6a85e7350c407b71e5d34856/Google_Card.jpg"), title: "14 years. Multiple businesses. Constant reinvention." },
+  { image: hugeImage("bltfb6138cf0ee2a186/6a7ef19c1f7b5a9926790f2c/Hublot.png"), title: "Disrupting tradition with a new digital brand expression." },
+  { image: hugeImage("blt231eb6e589640f05/6a7eed7fafd7db6a1552b55e/Link_logistics.png"), title: "Enabling a suite of intelligent digital products." },
+  { image: hugeImage("bltcba69aac545aa557/6a848ce0386ac332ebade362/big-green-egg-work-mobile.png"), title: "Composable commerce for a luxury BBQ brand." },
+  { image: hugeImage("bltb0b28d36f9e160d4/6a85eefada6aea4de437905c/compass_pathways.jpg"), title: "Building a brand that can carry the weight of clinical science." },
+  { image: hugeImage("bltaa5998163ac858cb/6a8c27111eb9e56b3f2c4b09/PS2.png"), title: "Engaging gamer audiences for blockbuster releases." },
+];
+
+function HugeCaseCard({ image, title }: (typeof hugeCases)[number]) {
+  return (
+    <a
+      href="#"
+      onClick={(e) => e.preventDefault()}
+      draggable={false}
+      className="relative flex aspect-square w-full flex-col justify-end overflow-hidden rounded-2xl bg-neutral-800"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={image} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
+      <p className="relative p-6 text-2xl leading-[1.05] font-semibold tracking-[-0.03em] text-balance text-white lg:text-[40px]">
+        {title}
+      </p>
+    </a>
   );
 }
 
@@ -504,6 +539,7 @@ const monaSans = Mona_Sans({ subsets: ["latin"] });
 const bricolage = Bricolage_Grotesque({ weight: ["300"], subsets: ["latin"] });
 const montserrat = Montserrat({ weight: ["400", "500", "600"], subsets: ["latin"] });
 const inter = Inter({ weight: ["400", "700"], subsets: ["latin"] });
+const interMedium = Inter({ weight: ["500", "600"], subsets: ["latin"] });
 const interSemibold = Inter({ weight: ["600"], subsets: ["latin"] });
 
 /** The words and colours from the notion.com hero pill, in its order. */
@@ -537,6 +573,19 @@ const framerShowcase: ShowcaseItem[][] = [
     { src: framerShot("WDlxZ5aairNkZSH0cyHqAzB2w.png?scale-down-to=1400"), alt: "Site made in Framer", kind: "site" },
   ],
 ];
+
+/**
+ * Site screenshots for the edge bend marquee. Two Hands' own images don't allow
+ * CORS, so WebGL can't read them; these come from Framer's CDN, which does.
+ */
+const edgeBendShots: EdgeBendItem[] = [
+  { src: framerShot("QSALLMZz20lUztB4mySTDLq6mE.png?scale-down-to=1400"), alt: "Design studio site" },
+  { src: framerShot("CC3vnYoPhqbdIEFTrhc9At8bgWo.png?scale-down-to=1400"), alt: "Network intelligence site" },
+  { src: framerShot("ordt7SZDaUEWKA368UbAGtdIno.png?scale-down-to=1024"), alt: "i-D Elle Fanning site on a phone" },
+  { src: framerShot("a1daVaOmbl26jqNCw1Q0P3vhWZQ.png?scale-down-to=1400"), alt: "Midlife Engineering site" },
+  { src: framerShot("wbyAS4r6FWaI1G1ena314OJs.png?scale-down-to=1400"), alt: "Legora site" },
+  { src: framerShot("wVxwU0qi5YsLHBFbDaX8c3jTcU.png?scale-down-to=1400"), alt: "ORO site" },
+];
 const publicSans = Public_Sans({ weight: ["700"], subsets: ["latin"] });
 
 /** The six benefit tabs from the PandaDoc homepage, with its copy and video stills from Mux. */
@@ -551,6 +600,7 @@ const pandadocFeatures = [
 ];
 
 /** UJET's two integration columns, with its live logo files. */
+const outfitMedium = Outfit({ weight: ["500"], subsets: ["latin"] });
 const outfit = Outfit({ weight: ["400", "600"], subsets: ["latin"] });
 const ujetLogo = (file: string, alt: string) => ({ src: `https://assets.ujet.cx/${file}`, alt });
 const ujetIntegrations = [
@@ -955,6 +1005,86 @@ function StatCounterCardsDemo({ values }: { values: ControlValues }) {
   );
 }
 
+/** The services images from the Bunsen Studio homepage, with a Replay button since the wipe plays once. */
+const bunsenImage = (file: string) => `https://cdn.prod.website-files.com/6786e92919bded616458e6fa/${file}.avif`;
+const bunsenCards = [
+  { src: bunsenImage("678c2cf9e5fec0b1f9025897_Profluent"), alt: "Profluent website on a laptop", className: "col-span-2 aspect-[2/1]" },
+  { src: bunsenImage("678c2cf9d116cd9747ff2794_blue-black"), alt: "3D render of a blue protein", className: "aspect-square" },
+  { src: bunsenImage("678c2cf9974502b807e0270e_biomia"), alt: "Biomia logo over a drawing of a brain", className: "aspect-square" },
+];
+function GradientWipeDemo({ values }: { values: ControlValues }) {
+  const [run, setRun] = useState(0);
+  return (
+    <div className="flex w-full flex-col items-center gap-8 bg-white px-6 py-16 md:px-10">
+      {/* Any change replays the wipe, so its effect is visible straight away. */}
+      <div key={`${run}-${Object.values(values).join()}`} className="grid w-full max-w-[640px] grid-cols-2 gap-5">
+        {bunsenCards.map((card, i) => (
+          <GradientWipeReveal
+            key={card.src}
+            className={card.className}
+            from={values.from as "right" | "left" | "top" | "bottom"}
+            colorStart={values.colorStart as string}
+            colorEnd={values.colorEnd as string}
+            coverDuration={values.coverDuration as number}
+            revealDuration={values.revealDuration as number}
+            ease={values.ease as string}
+            hold={values.hold as number}
+            delay={(values.delay as number) * i}
+            offset={values.offset as number}
+            once={values.once as boolean}
+            radius={values.radius as number}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={card.src} alt={card.alt} className="size-full object-cover" />
+          </GradientWipeReveal>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => setRun((n) => n + 1)}
+        className="rounded-full border border-neutral-300 px-4 py-2 text-sm text-neutral-600 transition-colors hover:border-neutral-500 hover:text-neutral-900"
+      >
+        Replay
+      </button>
+    </div>
+  );
+}
+
+/** The Beside section headline, with a Replay button since it plays once. */
+function SpectrumTextDemo({ values }: { values: ControlValues }) {
+  const [run, setRun] = useState(0);
+  return (
+    <div className={`${inter.className} flex w-full flex-col items-center justify-center self-stretch bg-white px-6 py-24 text-center`}>
+      <h2 className="max-w-[820px] text-[32px] leading-[1.35] font-normal tracking-[-0.02em] text-[#0E0E10] md:text-[40px]">
+        {/* Any change replays it, so its effect is visible straight away. */}
+        <SpectrumText
+          key={`${run}-${Object.values(values).join()}`}
+          colors={values.colors as string}
+          dim={values.dim as number}
+          duration={values.duration as number}
+          stagger={values.stagger as number}
+          delay={values.delay as number}
+          ease={values.ease as string}
+          threshold={values.threshold as number}
+          once={values.once as boolean}
+        >
+          Built for how your business actually runs
+        </SpectrumText>
+      </h2>
+      <p className="mt-5 max-w-[540px] text-base leading-[1.6] text-balance text-black/60">
+        One agent to run your calls, follow-ups, and reviews. For nail salons, barbers, plumbers, electricians, and contractors.
+      </p>
+      <button
+        type="button"
+        onClick={() => setRun((n) => n + 1)}
+        className="mt-10 rounded-full border border-neutral-300 px-4 py-2 text-sm text-neutral-600 transition-colors hover:border-neutral-500 hover:text-neutral-900"
+      >
+        Replay
+      </button>
+    </div>
+  );
+}
+
 /** The Lovable section headline, with a Replay button since the sweep plays once. */
 function GradientSweepTextDemo({ values }: { values: ControlValues }) {
   const [run, setRun] = useState(0);
@@ -1258,7 +1388,7 @@ function BlurHighlightDemo({ values }: { values: ControlValues }) {
       <div className="h-[560px] overflow-y-auto overscroll-contain">
         <p className="py-16 text-center text-sm text-neutral-500">Scroll inside the preview ↓</p>
         {/* Just enough runway that the text starts below the play line, so a short scroll plays it. */}
-        <div className="h-[260px]" />
+        <div className="h-[120px]" />
         <div className="grid place-items-center px-6 py-16">
           <BlurHighlight
             key={run}
@@ -1611,6 +1741,31 @@ export const previews: Record<
       Learn about our model
     </ColorSnapButton>
   ),
+  squeeze: ({ values }) => (
+    <SqueezeButton
+      color={values.color as string}
+      textColor={values.textColor as string}
+      size={values.size as "small" | "default" | "large"}
+      arrow={values.arrow as "none" | "right" | "left"}
+      hoverScale={values.hoverScale as number}
+      duration={values.duration as number}
+      ease={values.ease as string}
+      exitDuration={values.exitDuration as number}
+      exitEase={values.exitEase as string}
+      pressScale={values.pressScale as number}
+      pressDuration={values.pressDuration as number}
+      pressEase={values.pressEase as string}
+      href="#"
+      className={`${outfitMedium.className} ${
+        // The original's white version on the dark stage, until a colour is picked.
+        values.color === "#020202" && values.textColor === "#FFFFFF"
+          ? "group-data-[theme=dark]/stage:[--sq-color:#FFFFFF]! group-data-[theme=dark]/stage:[--sq-text:#020202]!"
+          : ""
+      }`}
+    >
+      Get started
+    </SqueezeButton>
+  ),
   "circle-reveal": ({ values }) => (
     <CircleRevealButton
       color={values.color as string}
@@ -1693,6 +1848,7 @@ export const previews: Record<
       onClick={(e) => e.preventDefault()}
     />
   ),
+  "gradient-wipe-reveal": ({ values }) => <GradientWipeDemo values={values} />,
   "scroll-color-background": ({ values }) => {
     // Light text on dark grounds, dark text on light ones.
     const ink = (hex: string) => {
@@ -1754,6 +1910,7 @@ export const previews: Record<
   },
   "rising-headline": ({ values }) => <RisingHeadlineDemo values={values} />,
   "count-up": ({ values }) => <CountUpDemo values={values} />,
+  "spectrum-text": ({ values }) => <SpectrumTextDemo values={values} />,
   "gradient-sweep-text": ({ values }) => <GradientSweepTextDemo values={values} />,
   "typing-headline": ({ values }) => <TypingHeadlineDemo values={values} />,
   "cipher-reveal": ({ values }) => <CipherRevealDemo values={values} />,
@@ -1873,6 +2030,75 @@ export const previews: Record<
           <MiroCard key={card.title} {...card} />
         ))}
       </HorizontalScroll>
+      <p className="py-40 text-center text-sm text-neutral-500">The page carries on</p>
+    </div>
+  ),
+  "showreel-expand": ({ values }) => (
+    // Sticky needs a scroll container, so the preview scrolls inside itself.
+    <div className={`${interMedium.className} h-[760px] overflow-y-auto overscroll-contain bg-[#F8F7F3]`}>
+      <p className="py-16 text-center text-sm text-neutral-500">Scroll inside the preview ↓</p>
+      <ShowreelExpand
+        src="https://cdn.prod.website-files.com/6840876d4d1ed0e8e2a330b9/685eb0a110893c006586f6a6_showreel.png"
+        alt="A man standing in the middle of a dark room."
+        video="https://youtube.com/watch?v=p1CLeATYZUQ"
+        note="Keep scrolling"
+        startLabel={values.startLabel as string}
+        endLabel={values.endLabel as string}
+        playLabel={values.playLabel as string}
+        growLength={values.growLength as number}
+        holdLength={values.holdLength as number}
+        smoothing={values.smoothing as number}
+        startZoom={values.startZoom as number}
+        playAt={values.playAt as number}
+        startWidth={values.startWidth as number}
+        startHeight={values.startHeight as number}
+        startRadius={values.startRadius as number}
+        endRadius={values.endRadius as number}
+        endInset={values.endInset as number}
+        labelSize={values.labelSize as number}
+        stickyTop={values.stickyTop as number}
+        background={values.background as string}
+        color={values.color as string}
+      />
+      <p className="py-40 text-center text-sm text-neutral-500">The page carries on</p>
+    </div>
+  ),
+  "radial-card-scroll": ({ values }) => (
+    // Sticky needs a scroll container, so the preview scrolls inside itself.
+    <div className={`${interTightSemibold.className} h-[860px] overflow-y-auto overscroll-contain bg-[#0D0B0A]`}>
+      <p className="py-16 text-center text-sm text-neutral-500">Scroll inside the preview ↓</p>
+      <RadialCardScroll
+        heading={
+          <h2 className="text-[clamp(3rem,10vw,8.5rem)] leading-[0.9] font-semibold tracking-[-0.05em] text-white">
+            Never one and done.
+          </h2>
+        }
+        description={
+          <p className="max-w-[1000px] text-2xl leading-[1.05] font-semibold tracking-[-0.03em] text-white md:text-[40px]">
+            We co-create the future with our clients, measure the impact and do it again.
+          </p>
+        }
+        scrollLength={values.scrollLength as number}
+        smoothing={values.smoothing as number}
+        reveal={values.reveal as boolean}
+        revealDuration={values.revealDuration as number}
+        revealStagger={values.revealStagger as number}
+        step={values.step as number}
+        mobileStep={values.mobileStep as number}
+        breakpoint={values.breakpoint as number}
+        radius={values.radius as number}
+        mobileRadius={values.mobileRadius as number}
+        radiusGrowth={values.radiusGrowth as number}
+        cardWidth={values.cardWidth as number}
+        mobileCardWidth={values.mobileCardWidth as number}
+        fadeHeight={values.fadeHeight as number}
+        stickyTop={values.stickyTop as number}
+        background={values.background as string}
+      >
+        {hugeCases.map((item) => (
+          <HugeCaseCard key={item.title} {...item} />
+        ))}
+      </RadialCardScroll>
       <p className="py-40 text-center text-sm text-neutral-500">The page carries on</p>
     </div>
   ),
@@ -2311,6 +2537,32 @@ export const previews: Record<
       />
     </div>
   ),
+  "edge-bend-marquee": ({ values }) => (
+    <div className="w-full bg-[linear-gradient(180deg,#010307_0%,#2b4a47_55%,#9aa8a5_100%)] py-20">
+      <EdgeBendMarquee
+        // The entrance plays once, so changing it remounts the row to replay it.
+        key={[values.entrance, values.entranceDuration, values.entranceStagger, values.entranceEase, values.direction].join()}
+        items={edgeBendShots}
+        speed={values.speed as number}
+        direction={values.direction as "left" | "right"}
+        pauseOnHover={values.pauseOnHover as boolean}
+        smoothing={values.smoothing as number}
+        bend={values.bend as number}
+        bendWidth={values.bendWidth as number}
+        mobileBendWidth={values.mobileBendWidth as number}
+        colorSplit={values.colorSplit as number}
+        entrance={values.entrance as boolean}
+        entranceDuration={values.entranceDuration as number}
+        entranceStagger={values.entranceStagger as number}
+        entranceEase={values.entranceEase as string}
+        height={values.height as number}
+        mobileHeight={values.mobileHeight as number}
+        gap={values.gap as number}
+        mobileGap={values.mobileGap as number}
+        radius={values.radius as number}
+      />
+    </div>
+  ),
   "showcase-ticker": ({ values }) => (
     <ShowcaseTicker
       className={dmSans.className}
@@ -2615,6 +2867,7 @@ export const previews: Record<
       </div>
     </section>
   ),
+  "gradient-generator": ({ values, setValue }) => <GradientGenerator values={values} setValue={setValue} />,
   "neon-marble": ({ values }) => (
     <section className="relative isolate flex h-[640px] min-w-0 items-center overflow-hidden bg-[#3A1468] px-6 md:px-16">
       <NeonMarble

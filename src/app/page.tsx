@@ -37,13 +37,18 @@ const promptSections = [
   },
   {
     title: "Reference implementation",
-    body: "Working code that meets the spec, for the agent to copy or adapt. For shaders the code is the motion, so it\u2019s used as written and only tuned through props.",
+    body: "Working code that meets the spec, for the agent to copy or adapt. For WebGL pieces, like the shaders and Edge bend marquee, the code is the motion, so it\u2019s used as written and only tuned through props.",
   },
   {
     title: "Check it",
     body: "Trigger it (hover, scroll or click), interrupt halfway, keyboard focus, reduced motion and touch.",
   },
 ];
+
+/** How far back from the newest addition a component still counts as new. */
+const NEW_DAYS = 14;
+const newest = Math.max(...registry.map((e) => (e.added ? Date.parse(e.added) : 0)));
+const isNew = (added?: string) => !!added && newest - Date.parse(added) <= NEW_DAYS * 24 * 60 * 60 * 1000;
 
 export default function Home() {
   return (
@@ -61,9 +66,9 @@ export default function Home() {
           const count = registry.filter((e) => e.category === category.id).length;
           const body = (
             <>
-              <div className="flex items-center justify-between">
+              <div className="flex items-baseline justify-between gap-3">
                 <h2 className="font-medium">{category.title}</h2>
-                <span className="text-xs text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {count ? `${count} component${count > 1 ? "s" : ""}` : "Soon"}
                 </span>
               </div>
@@ -87,7 +92,7 @@ export default function Home() {
       </div>
 
       <LevelBrowser
-        items={registry.map(({ slug, title, level }) => ({ slug, title, level }))}
+        items={registry.map(({ slug, title, level, added }) => ({ slug, title, level, isNew: isNew(added) }))}
       />
 
       <h2 className="mt-14 text-xl font-medium tracking-tight">How to use</h2>

@@ -12,7 +12,7 @@ const levels: { id: ComponentLevel; body: string }[] = [
   { id: "page", body: "Behaviour that runs across several sections." },
 ];
 
-type Item = { slug: string; title: string; level: ComponentLevel };
+type Item = { slug: string; title: string; level: ComponentLevel; isNew?: boolean };
 
 /** Level pills on the Introduction page; the selected one lists its components. */
 export function LevelBrowser({ items }: { items: Item[] }) {
@@ -56,9 +56,14 @@ export function LevelBrowser({ items }: { items: Item[] }) {
               <li key={item.slug}>
                 <Link
                   href={`/components/${item.slug}`}
-                  className="block rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150 ease-[ease] hover:bg-white/[0.04]"
+                  className="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150 ease-[ease] hover:bg-white/[0.04]"
                 >
                   {item.title}
+                  {item.isNew && (
+                    <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] leading-none font-medium text-muted-foreground">
+                      New
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}

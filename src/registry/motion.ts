@@ -20,6 +20,10 @@ export const easings = {
    * Not a preset in `easingOptions`, so the Customize panel lists it as Custom.
    */
   cssOut: "cubic-bezier(0, 0, 0.58, 1)",
+  /** Cubic ease-out: an even, gentle settle for long entrances. Not a preset in `easingOptions`. */
+  cubicOut: "cubic-bezier(0.215, 0.61, 0.355, 1)",
+  /** Cubic ease-in-out: softer than `inOut`, for wipes that cover and uncover. Not a preset in `easingOptions`. */
+  cubicInOut: "cubic-bezier(0.65, 0, 0.35, 1)",
   /** Plain CSS ease-in-out: the gentle browser curve, for matching originals that use it. */
   easeInOut: "ease-in-out",
   /** Plain ease: small colour or opacity changes. */

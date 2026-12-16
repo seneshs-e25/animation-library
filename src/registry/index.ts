@@ -57,13 +57,13 @@ const pressTimingControls = [
 ] satisfies RegistryEntry["controls"];
 
 /** Shared button timing: separate in/out duration and curve, plus a press. */
-const buttonTimingControls = (d: { in: number; out: number; max?: number; ease?: string; exitEase?: string }) =>
+const buttonTimingControls = (d: { in: number; out: number; max?: number; ease?: string; exitEase?: string; press?: number }) =>
   [
     { type: "select", name: "ease", label: "Easing in", default: d.ease ?? easings.out, options: easingOptions },
     { type: "number", name: "duration", label: "Duration in", default: d.in, min: 0, max: d.max ?? 1000, step: 10, unit: "ms" },
     { type: "select", name: "exitEase", label: "Easing out", default: d.exitEase ?? d.ease ?? easings.out, options: easingOptions },
     { type: "number", name: "exitDuration", label: "Duration out", default: d.out, min: 0, max: d.max ?? 1000, step: 10, unit: "ms" },
-    { type: "number", name: "pressScale", label: "Press scale", default: 0.97, min: 0.9, max: 1, step: 0.01 },
+    { type: "number", name: "pressScale", label: "Press scale", default: d.press ?? 0.97, min: 0.8, max: 1, step: 0.01 },
     ...pressTimingControls,
   ] satisfies RegistryEntry["controls"];
 
@@ -377,6 +377,93 @@ export const registry: RegistryEntry[] = [
       "The original uses Montserrat at weight 600 (Google Font); the component inherits the site's font.",
       timingNote,
       "Deliberate change from the original's motion: it swapped colours instantly with no press. This eases the colour in over 200ms and out over 150ms on a strong ease-out, and adds a press. Set `duration={0}` and `exitDuration={0}` for the original instant swap.",
+    ],
+  },
+  {
+    slug: "squeeze",
+    added: "2026-12-16",
+    title: "Squeeze",
+    description:
+      "A solid pill with an optional arrow shrinks slightly under the pointer and goes a little further in when pressed, used on CreativFlow website",
+    category: "interactions",
+    group: "button-hovers",
+    level: "atom",
+    source: "https://creativflowtemplate.webflow.io/template-pages/styles-and-components",
+    recreated: "Webflow",
+    componentName: "SqueezeButton",
+    files: [
+      {
+        name: "squeeze-button.tsx",
+        path: "src/registry/interactions/button-hovers/squeeze-button.tsx",
+      },
+    ],
+    usageProps: ['href=""'],
+    usageChildren: "Get started",
+    defaultTheme: "light",
+    motion: {
+      intent:
+        "A hover for a solid pill button that gives way instead of lifting: the whole pill shrinks a little under the pointer, as if it were soft, and a press pushes it further in. Quiet and tactile, with no colour change.",
+      trigger: hoverTrigger("squeezed state"),
+      states: [
+        "Pill: `scale` 1 → {hoverScale} from its centre. Background, label and arrow shrink together as one piece.",
+        "Press: on `:active` it goes on to {pressScale}, on every device including touch, and returns to the hover scale on release.",
+        "Nothing else changes: no colour, shadow or arrow movement, and nothing around the button shifts.",
+      ],
+      timing: buttonTiming("Squeeze", ""),
+      interruption: buttonInterruption("the scale"),
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce`, nothing scales. The pill drops to 85% opacity on hover and focus instead, with no transition.",
+      responsive:
+        "The same at every width. On a full-width button use about 0.98 (the original does this on phones): the same percentage moves a wide button's edges much further.",
+      rules: [
+        "Scale a layer inside the link, never the link itself. If the hovered element shrinks, the pointer at its edge falls outside it, the hover ends, it grows back, and it flickers.",
+        "Keep the press scale below the hover scale, or pressing makes the button grow.",
+        noEaseIn,
+      ],
+      checks: [
+        "Hover: the pill shrinks to {hoverScale} over {duration}ms from its centre, label and arrow included.",
+        "Rest the pointer on the very edge of the button and move it slightly: it stays squeezed and never flickers.",
+        "Press it: it goes further in to {pressScale}, then returns to the hover scale.",
+        "Tab to the button: it shows the same squeezed state, plus a visible focus outline at the full size.",
+        "Turn on reduced motion: nothing scales, and the pill dims slightly instead.",
+        "On a touch device: tapping presses it in and doesn't leave it stuck squeezed.",
+      ],
+    },
+    controls: [
+      { type: "color", name: "color", label: "Button color", default: "#020202" },
+      { type: "color", name: "textColor", label: "Text color", default: "#FFFFFF" },
+      {
+        type: "select",
+        name: "size",
+        label: "Size",
+        default: "default",
+        options: [
+          { label: "Small", value: "small" },
+          { label: "Default", value: "default" },
+          { label: "Large", value: "large" },
+        ],
+      },
+      {
+        type: "select",
+        name: "arrow",
+        label: "Arrow",
+        default: "right",
+        options: [
+          { label: "None", value: "none" },
+          { label: "Right", value: "right" },
+          { label: "Left", value: "left" },
+        ],
+      },
+      { type: "number", name: "hoverScale", label: "Hover scale", default: 0.94, min: 0.8, max: 1, step: 0.01 },
+      ...buttonTimingControls({ in: 300, out: 300, ease: easings.ease, press: 0.9 }),
+    ],
+    promptNotes: [
+      "It renders an <a>; pass `href` and any other anchor props.",
+      "For a dark section, pass `color=\"#FFFFFF\"` and `textColor=\"#020202\"`, the original's white version.",
+      "`className` goes on the link. For a full-width button pass `className=\"w-full\"` with `hoverScale={0.98}`.",
+      timingNote,
+      "Original typography: Objectivity (licensed) at weight 500, -0.03em tracking; the component inherits the site's font.",
+      "Changes from the original: it scales an inner layer so the edge can't flicker, and adds a press, a focus state and a reduced-motion version.",
     ],
   },
   {
@@ -1821,6 +1908,86 @@ export const registry: RegistryEntry[] = [
     ],
   },
   {
+    slug: "spectrum-text",
+    added: "2026-12-16",
+    title: "Spectrum text",
+    description:
+      "A faint headline fills in letter by letter, each one passing through blue, coral and orange before it settles in the text colour, used on Beside website",
+    category: "animations",
+    group: "text-effects",
+    level: "atom",
+    source: "https://www.beside.com/",
+    componentName: "SpectrumText",
+    files: [
+      {
+        name: "spectrum-text.tsx",
+        path: "src/registry/animations/text-effects/spectrum-text.tsx",
+      },
+    ],
+    usageChildren: "Built for how your business actually runs",
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "The headline is already there as a pale ghost of itself, then a wave of colour runs along it in reading order and leaves it in full ink. It should feel like the line lighting up as it's read: quick, bright, and finished before the reader gets to the end.",
+      trigger:
+        "The first moment {threshold*100}% of the text is visible. {once|true=It plays once.|*=It resets when the text is fully out of view and plays again on the way back.}",
+      states: [
+        "Before: the whole line shows in its own colour at {dim} opacity.",
+        "Play: each letter's `color` goes from that faint colour through {colors}, then to the full text colour. The colours are spread evenly between 20% and 80% of the letter's time.",
+        "Several neighbouring letters are mid-way at any moment, each at a different colour, which is what reads as a travelling rainbow. It runs in reading order, the last colour leading and the first one trailing at the faint end.",
+        "End: the full text colour (`currentColor`), with the line back to one plain string. Only colour changes; letters never move, scale or blur.",
+      ],
+      timing: [
+        "Each letter: {duration}ms. `{ease}` applies to each step between two colours, not to the whole run.",
+        "Stagger: {stagger}ms per letter, spaces included, so a 40-letter line takes 39 × {stagger} + {duration}ms.",
+        "{delay|0=Starts as soon as it's triggered.|*=Starts {delay}ms after the trigger.}",
+      ],
+      interruption:
+        "Once started it plays to the end. {once|true=|*=Leaving the viewport resets it instantly, out of sight.}",
+      reducedMotion: "Under `prefers-reduced-motion: reduce`, no faint state and no wave: the text is just there in full colour.",
+      responsive: "The same at every size. The line wraps normally and the wave carries on from the end of one line to the start of the next.",
+      rules: [
+        "Keep the letters `display: inline`. Inline-block letters break the kerning and let words split across lines.",
+        "Split the text only while it plays, then put the plain string back, so selection and screen readers get whole words.",
+        "Split by grapheme (`Intl.Segmenter`), not by code unit, so emoji and combined scripts stay whole.",
+        "Take the faint and final colours from `currentColor`, so it works on dark sections without extra props.",
+        "Use it on one short headline per screen. On a paragraph the wave takes too long and delays reading.",
+      ],
+      checks: [
+        "Scroll to the headline: it starts faint, then colour runs along it in reading order and it ends in the full text colour.",
+        "The line doesn't shift or re-wrap when it starts or when it ends.",
+        "On a narrow screen the wave continues from one line to the next, and no word breaks in the middle.",
+        "{once|true=Scroll away and back: it stays finished.|*=Scroll fully away and back: it plays again.}",
+        "After it finishes, inspect it: the text is one string, not a span per letter.",
+        "Turn on reduced motion and reload: the text is in full colour from the start.",
+      ],
+    },
+    controls: [
+      { type: "number", name: "duration", label: "Per letter", default: 600, min: 100, max: 2000, step: 50, unit: "ms", motion: true },
+      { type: "number", name: "stagger", label: "Between letters", default: 25, min: 0, max: 120, step: 5, unit: "ms", motion: true },
+      {
+        type: "select",
+        name: "ease",
+        label: "Easing",
+        default: "ease-out",
+        options: [{ label: "Ease-out (Beside)", value: "ease-out" }, ...easingOptions],
+      },
+      { type: "number", name: "delay", label: "Delay", default: 0, min: 0, max: 1000, step: 50, unit: "ms", motion: true },
+      { type: "number", name: "dim", label: "Starting opacity", default: 0.12, min: 0, max: 0.6, step: 0.02, motion: true },
+      { type: "number", name: "threshold", label: "Visible to start", default: 0.3, min: 0, max: 1, step: 0.05, motion: true },
+      { type: "boolean", name: "once", label: "Play once", default: true, motion: true },
+      { type: "text", name: "colors", label: "Wave colours", default: "#498FFF, #FF7A7A, #FFBC74" },
+    ],
+    promptNotes: [
+      "Put it inside the site's own heading: `<h2><SpectrumText>Your headline</SpectrumText></h2>`. The heading keeps its font, size and colour. Wrap only part of the line to light up just those words.",
+      "`children` must be a plain string, because it's split into letters.",
+      "`colors` takes any number of colours, as an array or a comma-separated string. Two or three brand colours work best.",
+      "It is a Client Component (\"use client\"). Its CSS ships in a React 19 `<style href precedence>` tag; on React 18, move it into the global CSS.",
+      "Original typography: 28px, weight 400, -0.02em tracking, line-height 1.35, in #0E0E10. The original leaves the letters split afterwards and has no reduced-motion version; this one fixes both.",
+    ],
+  },
+  {
     slug: "gradient-sweep-text",
     added: "2026-11-17",
     title: "Gradient sweep text",
@@ -2357,6 +2524,114 @@ export const registry: RegistryEntry[] = [
     ],
   },
   {
+    slug: "gradient-wipe-reveal",
+    added: "2026-12-16",
+    title: "Gradient wipe reveal",
+    description:
+      "As a card scrolls into view, a gradient grows across it from one edge, then slides off the other side and leaves the image behind, used on Bunsen Studio website",
+    category: "animations",
+    group: "scroll-triggers",
+    level: "box",
+    source: "https://www.bunsenstudio.com/",
+    recreated: "Webflow",
+    componentName: "GradientWipeReveal",
+    files: [
+      {
+        name: "gradient-wipe-reveal.tsx",
+        path: "src/registry/animations/scroll-triggers/gradient-wipe-reveal.tsx",
+      },
+    ],
+    usageProps: ["className=\"aspect-[2/1]\""],
+    usageChildren: "<img src=\"/work.webp\" alt=\"…\" className=\"size-full object-cover\" />",
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "Each card arrives as a block of colour before it becomes a picture. A gradient sweeps in, covers the card, then keeps going the same way and uncovers the image. It should feel like one confident pass of a brush in the brand's colours: in, a beat, and out.",
+      trigger:
+        "Scroll: each card plays on its own when its top is {offset} of the viewport's height above the bottom edge, or when the page can't scroll any further. {once|true=It plays once.|*=It resets when the card is fully out of view and plays again on the way back.} Keyboard focus on anything inside also starts it.",
+      states: [
+        "Before: the card's space is empty. The content is at opacity 0 and the gradient has no width.",
+        "Cover: the gradient grows from the {from} edge, `scale` 0 → 1 along that axis, until it fills the card. The colours stretch with it: {colorStart} on the leading edge, {colorEnd} on the trailing one.",
+        "Switch: once fully covered, the content goes to opacity 1 at once, with no fade.",
+        "Reveal: the gradient moves on in the same direction, `translate` 0 → 101% of the card, and the content is left in place. The content itself never moves or scales.",
+      ],
+      timing: [
+        "Cover: {coverDuration}ms, {ease}.",
+        "Hold: {hold}ms fully covered.",
+        "Reveal: {revealDuration}ms, same easing.",
+        "{delay|0=Cards have no delay of their own, so cards in one row play together and lower ones follow as they scroll in.|*=Stagger: each card in a group starts {delay}ms after the one before it, so its `delay` prop is its index × {delay}.}",
+      ],
+      interruption:
+        "Once started it plays to the end, whatever the scroll does. {once|true=|*=Leaving the viewport resets it instantly, out of sight.}",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce`, there's no gradient and nothing is hidden: the content is just there.",
+      responsive: "The same at every width. The card takes the size you give it.",
+      rules: [
+        "Animate only `scale` and `translate` on one gradient layer. Don't animate its width: that looks the same but forces layout on every frame.",
+        "Clip the card with `overflow: hidden` and its corner radius, so the gradient stays inside the rounded shape.",
+        "Give the card its final size up front (an aspect ratio or a height), so nothing jumps when the image loads.",
+        "Wait for the image to load before starting, or the gradient uncovers an empty box.",
+        "Wrap each card separately, not the whole grid: one wipe per card is the effect. Skip it for the first image on the page, which should be visible right away.",
+      ],
+      checks: [
+        "Scroll a card into view: colour grows from the {from} edge, fully covers it, then leaves by the opposite edge with the image in place.",
+        "The image never shows before the card is fully covered, and there's no flash between the two moves.",
+        "No sliver of colour stays at any edge afterwards, and the corners stay rounded throughout.",
+        "Cards lower down wait for their own turn. A card at the very bottom of the page still appears.",
+        "{once|true=Scroll away and back: it doesn't play again.|*=Scroll fully away and back: it plays again.}",
+        "Turn on reduced motion: every card is visible with no gradient.",
+      ],
+    },
+    controls: [
+      { type: "number", name: "coverDuration", label: "Cover duration", default: 600, min: 150, max: 2000, step: 50, unit: "ms", motion: true },
+      { type: "number", name: "revealDuration", label: "Reveal duration", default: 600, min: 150, max: 2000, step: 50, unit: "ms", motion: true },
+      {
+        type: "select",
+        name: "ease",
+        label: "Easing",
+        default: easings.cubicInOut,
+        options: [{ label: "Cubic ease-in-out", value: easings.cubicInOut }, ...easingOptions],
+      },
+      { type: "number", name: "hold", label: "Hold when covered", default: 50, min: 0, max: 800, step: 10, unit: "ms", motion: true },
+      { type: "number", name: "delay", label: "Delay between cards", default: 0, min: 0, max: 600, step: 20, unit: "ms", motion: true },
+      {
+        type: "select",
+        name: "from",
+        label: "Grows from",
+        default: "right",
+        options: [
+          { label: "Right", value: "right" },
+          { label: "Left", value: "left" },
+          { label: "Top", value: "top" },
+          { label: "Bottom", value: "bottom" },
+        ],
+        motion: true,
+      },
+      { type: "number", name: "offset", label: "Trigger height", default: 0.2, min: 0, max: 0.6, step: 0.05, unit: "× vh", motion: true },
+      { type: "boolean", name: "once", label: "Play once", default: true, motion: true },
+      { type: "color", name: "colorStart", label: "Leading colour", default: "#FF5DDD" },
+      { type: "color", name: "colorEnd", label: "Trailing colour", default: "#9554FF" },
+      { type: "number", name: "radius", label: "Radius", default: 12, min: 0, max: 48, step: 1, unit: "px" },
+    ],
+    assets: [
+      {
+        prop: "children (image)",
+        label: "Card image",
+        fit: "Fills the card (object-cover)",
+        placeholder: "1200x600",
+        notes: "Any image or a whole card. Load images below the fold lazily as usual; the wipe waits for them.",
+      },
+    ],
+    promptNotes: [
+      "It wraps any content. Put sizing (aspect ratio, grid span) on the wrapper through `className`, and let the content fill it with `size-full`.",
+      "`delay` is per card. For a staggered row, pass `delay={i * 100}` in the map.",
+      "Use two neighbouring brand colours for the gradient. For a flat wipe, pass the same colour twice.",
+      "The original is a Webflow interaction that animates the overlay's width. The motion is the same here, but with transforms. It also waits for the image and covers cards at the end of the page, which the original doesn't.",
+      "It is a Client Component (\"use client\") for its IntersectionObserver. Its CSS ships in a React 19 `<style href precedence>` tag; on React 18, move it into the global CSS.",
+    ],
+  },
+  {
     slug: "scroll-color-background",
     title: "Scroll color background",
     description:
@@ -2811,6 +3086,126 @@ export const registry: RegistryEntry[] = [
       "The original is a Framer Ticker component (two of them, the second reversed) at about 32px/s with no hover behaviour. This version swaps it for a CSS keyframe loop at the same speed.",
       "It is a Client Component (\"use client\") because it measures each row with a ResizeObserver. The keyframes and pause rules ship inside the component in a React 19 `<style href precedence>` tag; on React 18, move them into the global CSS.",
       "It renders plain <img> tags. If the site has its own Image component, swap it in and keep the card's fixed height with `object-cover`.",
+    ],
+  },
+  {
+    slug: "edge-bend-marquee",
+    added: "2026-12-16",
+    title: "Edge bend marquee",
+    description:
+      "An endless row of screenshots that stretches and curves as it rolls over the left and right edges of the screen, used on Two Hands website",
+    category: "animations",
+    group: "carousels",
+    level: "section",
+    source: "https://www.twohands.studio/",
+    componentName: "EdgeBendMarquee",
+    files: [
+      {
+        name: "edge-bend-marquee.tsx",
+        path: "src/registry/animations/carousels/edge-bend-marquee.tsx",
+      },
+    ],
+    usageProps: [
+      "items={[\n    { src: \"/work/site-1.webp\", alt: \"…\", href: \"/work/site-1\" },\n    { src: \"/work/site-2.webp\", alt: \"…\", href: \"/work/site-2\" },\n    { src: \"/work/site-3.webp\", alt: \"…\" },\n  ]}",
+    ],
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      implementation: "required",
+      intent:
+        "A row of work that glides past on its own. The middle of the row is flat and calm; only at the two screen edges do the cards stretch and curve, as if the row were rolling over a soft edge. It should feel fluid and physical, never like a filter on top.",
+      trigger:
+        "Autoplay while the row is on screen. The entrance plays once, the first time it's seen. {pauseOnHover|true=A mouse over the row glides it to a stop.|*=Hovering doesn't pause it, as in the original.} Keyboard focus on a card link always stops it and brings that card into view.",
+      states: [
+        "Cards: {height}px tall, as wide as their image's own proportions, {gap}px apart, {radius}px radius. The set repeats enough times to cover the width.",
+        "Drift: the row moves {direction|right=right|*=left} and wraps by exactly one set, so the loop has no seam.",
+        "Bend: each card is drawn as 128 thin columns. A column's height is scaled by 1 + {bend} × e about the card's middle, where e is a smoothstep from 0 at {bendWidth}px inside the edge, through 0.5 on the edge, to 1 at {bendWidth}px outside it. So top and bottom curve equally and only the part near the edge moves.",
+        "{entrance|true=Entrance: each card slides in from 72% of the row's width away and 36px below, fading in over the first 30% of its time.|*=No entrance; the row is in place from the start.}",
+      ],
+      timing: [
+        "Drift: constant {speed}px per second, based on elapsed time, so it's the same at 60 and 120fps.",
+        "Speed changes (pause, resume) ease in and out over about {smoothing}ms; 0 is instant.",
+        "{entrance|true=Entrance: {entranceDuration}ms per card, {entranceEase}, {entranceStagger}ms apart. The drift builds up to full speed over the first 85% of it.|*=The drift eases up to speed over about {smoothing}ms.}",
+      ],
+      interruption:
+        "Speed always eases from its current value toward the new one, so leaving mid-pause picks the row up again without a jump. Resizing keeps the same cards in view.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce`, there's no drift, entrance or bend: one copy of the cards stands still in a horizontal scroll area.",
+      responsive:
+        "Below 768px of the section's own width: cards are {mobileHeight}px tall, {mobileGap}px apart, and the bend starts {mobileBendWidth}px inside the edge. Speed stays the same.",
+      rules: [
+        "The bend runs in WebGL because CSS can't curve part of an element. Use the component as written; it has no dependencies, so don't add three.js.",
+        "The real cards sit invisibly over the canvas for links, focus and alt text. Don't remove them or hide them from screen readers.",
+        "Keep the section the full width of the page. The bend happens at the section's own edges, so in a narrow container it bends mid-page.",
+        "Images on another domain need CORS (`Access-Control-Allow-Origin`), or WebGL can't read them. Serve them from the site's own domain or through its image optimizer if not.",
+      ],
+      apply: [
+        "**If the site already has a row of work, screenshots or logos** where this should go, replace that row with this component and pass it the existing images, alt text and links through `items`. Match its current card height and gap with the `height`, `mobileHeight`, `gap` and `mobileGap` props. Keep the section's heading, background and spacing as they are.",
+        "**If it doesn't**, add the component where I ask for it, e.g. under the hero's copy, as a full-width row outside any max-width container.",
+        "Cards can only be images. If the existing cards hold live text or buttons, stop and ask me before replacing them.",
+      ],
+      checks: [
+        "Watch a card cross the left edge: its top and bottom curve outward smoothly, and it's flat again {bendWidth}px in.",
+        "The middle of the row is never distorted.",
+        "Watch for a full loop: no jump, gap or overlap.",
+        "{pauseOnHover|true=Hover the row: it slows to a stop over about {smoothing}ms, then eases back up when you leave.|*=Hover the row: it keeps moving.}",
+        "Tab through the card links: the row stops, and the focused card is on screen with a visible outline.",
+        "The section has `data-ebm=\"gl\"`. If it says `flat`, WebGL or an image's CORS was refused: the row still moves but doesn't bend. Check the console for a CORS error.",
+        "Turn on reduced motion: the row stands still and can be scrolled sideways.",
+      ],
+    },
+    controls: [
+      { type: "number", name: "speed", label: "Speed", default: 90, min: 10, max: 300, step: 5, unit: "px/s", motion: true },
+      { type: "number", name: "smoothing", label: "Smoothing", default: 600, min: 0, max: 2000, step: 50, unit: "ms", motion: true, dependsOn: "pauseOnHover" },
+      { type: "number", name: "bend", label: "Edge bend", default: 0.11, min: -0.4, max: 0.6, step: 0.01, motion: true },
+      { type: "number", name: "bendWidth", label: "Bend width", default: 60, min: 10, max: 400, step: 5, unit: "px", motion: true },
+      {
+        type: "select",
+        name: "direction",
+        label: "Direction",
+        default: "left",
+        options: [
+          { label: "Left", value: "left" },
+          { label: "Right", value: "right" },
+        ],
+      },
+      { type: "number", name: "entranceDuration", label: "Entrance duration", default: 1800, min: 300, max: 4000, step: 100, unit: "ms", motion: true, secondary: true, dependsOn: "entrance" },
+      {
+        type: "select",
+        name: "entranceEase",
+        label: "Entrance easing",
+        default: easings.cubicOut,
+        options: [{ label: "Cubic ease-out", value: easings.cubicOut }, ...easingOptions],
+        motion: true,
+        secondary: true,
+        dependsOn: "entrance",
+      },
+      { type: "number", name: "entranceStagger", label: "Entrance stagger", default: 90, min: 0, max: 400, step: 10, unit: "ms", motion: true, secondary: true, dependsOn: "entrance" },
+      { type: "boolean", name: "entrance", label: "Entrance", default: true, motion: true, secondary: true },
+      { type: "boolean", name: "pauseOnHover", label: "Pause on hover", default: true },
+      { type: "number", name: "colorSplit", label: "Edge colour split", default: 0, min: 0, max: 16, step: 0.5, unit: "px" },
+      { type: "number", name: "height", label: "Card height", default: 463, min: 200, max: 700, step: 1, unit: "px" },
+      { type: "number", name: "mobileHeight", label: "Card height (mobile)", default: 299, min: 140, max: 480, step: 1, unit: "px" },
+      { type: "number", name: "gap", label: "Gap", default: 40, min: 0, max: 100, step: 2, unit: "px" },
+      { type: "number", name: "mobileGap", label: "Gap (mobile)", default: 20, min: 0, max: 60, step: 2, unit: "px" },
+      { type: "number", name: "mobileBendWidth", label: "Bend width (mobile)", default: 20, min: 5, max: 150, step: 5, unit: "px", motion: false },
+      { type: "number", name: "radius", label: "Radius", default: 4, min: 0, max: 40, step: 1, unit: "px" },
+    ],
+    assets: [
+      {
+        prop: "items[].src",
+        label: "Site screenshot",
+        fit: "Fills a {height}px tall card; the card takes the image's own proportions, so nothing is cropped",
+        placeholder: "1440x926",
+        notes: "WebP or AVIF, about 930px tall for sharp retina screens. Any mix of wide, square and tall works; 5 to 8 images is a good number, since they all load up front. Host them on the site's own domain or one that allows CORS.",
+      },
+    ],
+    promptNotes: [
+      "`items` is `{ src, alt, href? }[]`. With `href` the card is a link. From a CMS, map the entries to that shape.",
+      "The section has no background, heading or side padding: the canvas is transparent, so place it on any background, full width.",
+      "Images are plain <img> tags because the component also uses them as WebGL textures. To use Next.js image optimization, pass an optimized URL as `src` rather than swapping in the Image component.",
+      "Differences from the original: it uses three.js, has no links and never pauses. This version is plain WebGL2, adds links, alt text, pausing and a short fade to the entrance, and leaves out a red/blue split that was too small to see (`colorSplit` brings it back).",
+      "It is a Client Component (\"use client\"). Its few CSS rules ship in a React 19 `<style href precedence>` tag; on React 18, move them into the global CSS.",
     ],
   },
   {
@@ -3715,6 +4110,228 @@ export const registry: RegistryEntry[] = [
     ],
   },
   {
+    slug: "radial-card-scroll",
+    added: "2026-12-03",
+    title: "Radial card scroll",
+    description:
+      "The section pins and scrolling swings a fan of cards around a large circle, each tilting in from the right, levelling out in the middle and tilting away, used on Huge website",
+    category: "animations",
+    group: "pin-scrollers",
+    level: "section",
+    source: "https://www.hugeinc.com/",
+    recreated: "Contentstack",
+    componentName: "RadialCardScroll",
+    files: [
+      {
+        name: "radial-card-scroll.tsx",
+        path: "src/registry/animations/pin-scrollers/radial-card-scroll.tsx",
+      },
+    ],
+    motionNote:
+      "Scroll-linked: the wheel turns with the scroll position, so it has no duration or easing. Smoothing sets how far it lags behind and how softly it settles. The entrance fade is the only timed motion.",
+    usageProps: [
+      "heading={<h2>Never one and done.</h2>}",
+      "description={<p>We co-create the future with our clients, measure the impact and do it again.</p>}",
+    ],
+    usageChildren: "{cases.map((item) => (\n    <YourCaseCard key={item.id} {...item} />\n  ))}",
+    themeToggle: false,
+    defaultTheme: "dark",
+    fullBleed: true,
+    motion: {
+      intent:
+        "A pinned section where scrolling turns a wheel of cards. The cards sit on a huge circle whose centre is far below the screen, so only the top of the arc shows: each card tilts in from the right, stands upright in the middle and tilts away to the left. It should feel heavy and smooth, like a slow carousel being turned by the scroll, slightly behind the wheel.",
+      trigger:
+        "Scroll position. The stage inside the section is `position: sticky; top: {stickyTop}px` and as tall as the viewport minus {stickyTop}px. The entrance fade plays once when the section is 20% into the viewport.",
+      states: [
+        "Every card ({cardWidth}px wide, square) sits in the same grid cell and is rotated {step}deg × its index around a pivot {radius}px below its top edge (`transform-origin: 50% {radius}px`). Card 1 is upright in the centre; the rest fan out to the right along the arc with a clear gap between neighbours.",
+        "The radius grows with the window width: {radius}px at a {breakpoint}px-wide window, rising linearly to {radius}px × (1 + {radiusGrowth}) at 1800px and holding there. The original sets it as 90em on fluid body text (18px → 20px), which is why the cards spread further apart on large screens.",
+        "The list shares that pivot. Progress runs 0 → 1 over {scrollLength} viewport heights of scroll after the section's top reaches the pin line, and the list rotates from 0 to −{step}deg × (cards − 1). Linear, no easing curve, so the last card ends upright in the centre.",
+        "The section is as tall as the stage plus {scrollLength} × the stage height; that extra height is how long it stays pinned.",
+        "Entrance: the heading, then the line, then the card wheel fade from opacity 0 and translateY(2em) to rest.",
+        "A {fadeHeight}px gradient from the background colour to transparent covers the bottom of the stage, so the arc sinks into the background.",
+      ],
+      timing: [
+        "Wheel: no fixed duration; angle follows scroll. Each frame the displayed angle moves {smoothing} of the way toward the scroll-based target (frame-rate independent, as at 60fps), so it glides and settles after the wheel stops.",
+        "Entrance: {revealDuration}ms, cubic-bezier(0.22, 1, 0.36, 1), {revealStagger}ms between the heading, the line and the cards.",
+      ],
+      interruption:
+        "The angle always chases the current scroll position, so reversing mid-glide turns the wheel back smoothly; there's nothing to cancel. The entrance plays once and doesn't replay on scroll back.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce`, the section still pins and the wheel still follows the scroll (it's user-driven), but 1:1 with no lag. The entrance is a plain fade, with no rise.",
+      responsive:
+        "Measured on the section's own width. Below {breakpoint}px the cards shrink to {mobileCardWidth}px, the step drops to {mobileStep}deg and the radius to {mobileRadius}px, all three together; changing only the angle makes the cards overlap. Cards never exceed 78% of the section width. Pinning runs at every width.",
+      rules: [
+        "Pin with `position: sticky`, and turn the list with `transform: rotate()` only; the per-card angles are static CSS. No layout work per frame.",
+        "Read scroll in a passive listener and write the transform straight to the DOM in one requestAnimationFrame loop that stops once it settles; React shouldn't re-render on scroll.",
+        "Set the section height in px from the viewport (a ResizeObserver on the scroll container) rather than in vh, so mobile toolbars don't change the pin length mid-scroll.",
+        "The stage clips the arc with `overflow: hidden`; don't put the section inside an ancestor with `overflow: hidden`, which breaks sticky.",
+      ],
+      checks: [
+        "Scroll into the section: the heading, line and cards fade up in that order, once.",
+        "Keep scrolling: the section pins and the cards swing right to left along an arc, each upright as it passes the centre.",
+        "At the end of the pin the last card is upright in the centre, then the page scrolls on normally.",
+        "Stop scrolling mid-way: the wheel glides briefly and settles; it doesn't jump in wheel-sized steps.",
+        "Scroll back up: the wheel turns back and the first card returns to the centre.",
+        "Below {breakpoint}px: cards are {mobileCardWidth}px and still fanned, with neighbours peeking in at the edges rather than piling on top of the centre card.",
+        "On a wide screen (1600px+), neighbouring cards have a visible gap along their whole height.",
+        "Turn on reduced motion: the wheel follows the scroll exactly, and the entrance only fades.",
+      ],
+    },
+    controls: [
+      { type: "number", name: "scrollLength", label: "Scroll length", default: 3, min: 1, max: 6, step: 0.5, unit: "× vh", motion: true },
+      { type: "number", name: "smoothing", label: "Smoothing", default: 0.1, min: 0.04, max: 1, step: 0.01, motion: true },
+      { type: "number", name: "revealDuration", label: "Entrance duration", default: 700, min: 200, max: 1600, step: 50, unit: "ms", motion: true, secondary: true },
+      { type: "number", name: "revealStagger", label: "Entrance stagger", default: 100, min: 0, max: 400, step: 10, unit: "ms", motion: true, secondary: true },
+      { type: "boolean", name: "reveal", label: "Entrance fade", default: true },
+      { type: "number", name: "step", label: "Card angle", default: 29, min: 8, max: 40, step: 1, unit: "deg" },
+      { type: "number", name: "mobileStep", label: "Card angle (mobile)", default: 13, min: 6, max: 30, step: 1, unit: "deg" },
+      { type: "number", name: "mobileCardWidth", label: "Card width (mobile)", default: 315, min: 200, max: 480, step: 5, unit: "px" },
+      { type: "number", name: "mobileRadius", label: "Circle radius (mobile)", default: 1476, min: 600, max: 3000, step: 20, unit: "px" },
+      { type: "number", name: "breakpoint", label: "Mobile below", default: 1024, min: 480, max: 1440, step: 16, unit: "px" },
+      { type: "number", name: "radius", label: "Circle radius", default: 1440, min: 600, max: 3000, step: 20, unit: "px" },
+      { type: "number", name: "radiusGrowth", label: "Radius growth", default: 0.11, min: 0, max: 0.5, step: 0.01, unit: "×" },
+      { type: "number", name: "cardWidth", label: "Card width", default: 485, min: 240, max: 640, step: 5, unit: "px" },
+      { type: "number", name: "fadeHeight", label: "Bottom fade", default: 128, min: 0, max: 320, step: 8, unit: "px" },
+      { type: "number", name: "stickyTop", label: "Sticky top", default: 0, min: 0, max: 160, step: 4, unit: "px" },
+      { type: "color", name: "background", label: "Background", default: "#0D0B0A" },
+    ],
+    assets: [
+      {
+        prop: "children (card image)",
+        label: "Case study image",
+        fit: "Fills a square card (object-cover, 16px radius) behind a logo and a headline",
+        placeholder: "970x970",
+        notes: "A raw photo or product render with a calm area at the bottom for the white headline; add a dark gradient at the bottom if the image is bright.",
+      },
+      {
+        prop: "children (card logo)",
+        label: "Client logo",
+        fit: "About 120 × 40px, top left of the card, 24px in",
+        placeholder: "240x80",
+        notes: "Single-colour white SVG, transparent background.",
+        optional: true,
+      },
+    ],
+    promptNotes: [
+      "Each child becomes one card on the wheel; `heading` and `description` are the intro at the top left. The component only places and turns the cards; put the card's own content (image, logo, headline, link) inside as children.",
+      "Card from the original: a square, 485px wide (315px on phones), 16px radius, image filling it; logo top left and a 40px semibold white headline bottom left (both 24px in, `text-wrap: balance`). Heading about 140px / 0.9 semibold with tight tracking, the line about 40px semibold. Huge's font is Matter (licensed); Inter Tight semibold is the closest Google Font.",
+      "`stickyTop` should be the fixed header's height so the stage pins below it.",
+      "The original also blurs the top of the viewport with a site-wide progressive blur under the header (why the heading looks soft as it nears the top). That overlay is not part of this component.",
+      "It is a Client Component (\"use client\"): it needs a scroll listener, a ResizeObserver and an IntersectionObserver. Styles are written in one requestAnimationFrame loop that stops when the wheel settles, so React never re-renders on scroll.",
+    ],
+  },
+  {
+    slug: "showreel-expand",
+    added: "2026-12-16",
+    title: "Showreel expand",
+    description:
+      "A small picture sits between two words, then grows to fill the pinned screen as you scroll, pushing the words aside and revealing a play button, used on Alture website template",
+    category: "animations",
+    group: "pin-scrollers",
+    level: "section",
+    source: "https://alture-template.webflow.io/",
+    recreated: "Webflow",
+    componentName: "ShowreelExpand",
+    files: [
+      {
+        name: "showreel-expand.tsx",
+        path: "src/registry/animations/pin-scrollers/showreel-expand.tsx",
+      },
+    ],
+    motionNote:
+      "Scroll-linked: the picture grows with the scroll position, so it has no duration or easing. Grow length sets how much scroll it takes, and Smoothing how softly it follows.",
+    usageProps: [
+      "src=\"/showreel.webp\"",
+      "alt=\"…\"",
+      "video=\"https://www.youtube.com/watch?v=…\"",
+      "note=\"Keep scrolling\"",
+    ],
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "A picture the size of a word sits inside a headline. Scrolling opens it up until it is the whole screen, so the reel feels like it was hidden in the sentence. It should feel directly held by the scroll: steady, weighty and reversible.",
+      trigger:
+        "Scroll position. Growth starts when the section's top reaches {stickyTop}px from the top of the viewport and the stage pins there. The play button opens the film on click.",
+      states: [
+        "Stage: `position: sticky`, as tall as the viewport minus {stickyTop}px, pinned for {growLength} viewport heights while the picture grows, then {holdLength} more at full size.",
+        "Box: from {startWidth}% of the section's width × {startHeight}% of the stage's height to 100% × 100%, centred. The picture sits inside it with a space of 16px → {endInset}px on every side.",
+        "Corners: {startRadius}px → {endRadius}px. Picture zoom: scale {startZoom} → 1, so it pulls back as the frame opens.",
+        "Words: one on each side, 4px outside the box, vertically centred. They move out with its edges and leave the screen; they don't fade.",
+        "Play button: opacity 0 → 1 and translateY 24px → 0, starting at {playAt} of the growth and lasting 0.14 of it.",
+      ],
+      timing: [
+        "Everything is linear against scroll progress, with no easing curve.",
+        "Each frame the shown progress moves {smoothing} of the way to the scroll's (at 60fps, frame-rate independent), so wheel steps blend together.",
+        "Lightbox: a 200ms ease-out fade in.",
+      ],
+      interruption:
+        "Scrolling back runs it in reverse from wherever it is. There's nothing to cancel.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce`, nothing pins or grows: the section is a plain rounded picture with the play button visible.",
+      responsive:
+        "Below 992px of the section's own width it's the same plain picture: 2:1, or square below 480px, 12px from the edges. The two words are kept for screen readers only.",
+      rules: [
+        "Keep the picture at full stage size and crop it with `clip-path: inset(… round …)`. Don't animate width and height: that forces layout on every frame.",
+        "Write progress straight to CSS variables in one requestAnimationFrame loop that stops when it settles; React shouldn't re-render on scroll.",
+        "Don't put the section inside an ancestor with `overflow: hidden`, which breaks `position: sticky`. `overflow: clip` is fine.",
+        "Keep the section full width, so the picture really fills the screen.",
+      ],
+      checks: [
+        "At the start the line reads word, picture, word, centred, with the picture about {startWidth}% of the width.",
+        "Scroll: the stage pins, the picture grows from its centre, and both words slide off either side without touching it.",
+        "Fully grown, there's an even {endInset}px around the picture and the play button is fully visible.",
+        "Keep scrolling: it holds for a moment, then the page carries on. Scroll back: it shrinks to the start.",
+        "Click play: the film opens in a lightbox. Esc, the close button and a click beside the film all close it, and focus returns to the play button.",
+        "Below 992px, and with reduced motion on: a plain picture with a working play button, and no extra scroll.",
+      ],
+    },
+    controls: [
+      { type: "number", name: "growLength", label: "Grow length", default: 2.2, min: 0.5, max: 5, step: 0.1, unit: "× vh", motion: true },
+      { type: "number", name: "holdLength", label: "Hold at full size", default: 0.4, min: 0, max: 2, step: 0.1, unit: "× vh", motion: true },
+      { type: "number", name: "smoothing", label: "Smoothing", default: 0.1, min: 0.03, max: 1, step: 0.01, motion: true },
+      { type: "number", name: "startZoom", label: "Picture zoom at start", default: 1.4, min: 1, max: 2.5, step: 0.05, unit: "×", motion: true },
+      { type: "number", name: "playAt", label: "Play button appears at", default: 0.5, min: 0, max: 0.85, step: 0.05, motion: true },
+      { type: "text", name: "startLabel", label: "Left word", default: "©2025", always: true },
+      { type: "text", name: "endLabel", label: "Right word", default: "Showreel", always: true },
+      { type: "text", name: "playLabel", label: "Play label", default: "Play showreel" },
+      { type: "number", name: "labelSize", label: "Word size", default: 56, min: 24, max: 140, step: 2, unit: "px" },
+      { type: "number", name: "startWidth", label: "Start width", default: 12, min: 6, max: 60, step: 1, unit: "%" },
+      { type: "number", name: "startHeight", label: "Start height", default: 10, min: 8, max: 60, step: 1, unit: "%" },
+      { type: "number", name: "startRadius", label: "Start radius", default: 16, min: 0, max: 60, step: 1, unit: "px" },
+      { type: "number", name: "endRadius", label: "End radius", default: 32, min: 0, max: 80, step: 1, unit: "px" },
+      { type: "number", name: "endInset", label: "Space around at full size", default: 24, min: 0, max: 80, step: 2, unit: "px" },
+      { type: "number", name: "stickyTop", label: "Sticky top", default: 0, min: 0, max: 160, step: 4, unit: "px" },
+      { type: "color", name: "background", label: "Background", default: "#F8F7F3" },
+      { type: "color", name: "color", label: "Word colour", default: "#000000" },
+    ],
+    assets: [
+      {
+        prop: "src",
+        label: "Showreel still",
+        fit: "Fills the screen (object-cover) and is cropped to a small centre strip at the start",
+        placeholder: "2880x1620",
+        notes: "Put the subject in the middle, since only the centre shows at first. Keep the middle dark enough for the white play label. WebP or AVIF; the original's PNG is 2.5MB.",
+      },
+      {
+        prop: "video",
+        label: "The film",
+        fit: "16:9 in a lightbox, up to 1200px wide",
+        placeholder: "none",
+        notes: "A YouTube or Vimeo link, or an MP4/WebM URL. Without it (and without `onPlay`) there's no play button.",
+        optional: true,
+      },
+    ],
+    promptNotes: [
+      "`startLabel` and `endLabel` form one <h2>, so they should read as a phrase together. Both are optional.",
+      "`video` opens the built-in lightbox, a native <dialog>. If the site already has a video modal, pass `onPlay` and open that instead. YouTube and Vimeo players only load after the click.",
+      "Original typography: Inter, 56px / 1.05, -0.02em tracking; the words are semibold, the play label medium. The component inherits the site's font.",
+      "`stickyTop` should be the fixed header's height, so the picture fills the space below it.",
+      "The original animates width and height with Webflow interactions over a fixed 3200px section, with Lenis smooth scrolling on the page. This version crops with clip-path, measures scroll in viewport heights and doesn't need Lenis.",
+      "It is a Client Component (\"use client\"). The lightbox's few CSS rules ship in a React 19 `<style href precedence>` tag; on React 18, move them into the global CSS.",
+    ],
+  },
+  {
     slug: "focus-scroll",
     title: "Focus scroll",
     description:
@@ -4569,6 +5186,96 @@ export const registry: RegistryEntry[] = [
       "Other props: `defaultOpen` (index, default 0), `easing`, `textColor`, `answerColor`, `numberColor`. The step numbers only show once the card list is at least 600px wide, as in the original's desktop-only numbers.",
       "Layout: 20px corner cards on #F6F5F7, 10px apart, 25px side padding and 20px top and bottom; number column 42px; questions 28px / 1.1 (18px narrow), answers 16px / 1.6 #333 (14px narrow).",
       "Original typography: F37 Judge (licensed), questions weight 300, heading 60px. The component inherits the site's font; the demo uses Inter Tight as the closest Google Font.",
+    ],
+  },
+  {
+    slug: "gradient-generator",
+    added: "2026-12-16",
+    title: "Gradient generator",
+    promptTitle: "Grain gradient",
+    description:
+      "Make your own grainy gradient background: place up to six colours, bend them into soft bands and add film grain, then download it as an image or copy it as a living WebGL background",
+    category: "shaders",
+    group: "backgrounds",
+    level: "atom",
+    componentName: "GrainGradient",
+    motionNote: "A continuous shader loop: it has no duration or easing. Set Speed to 0 for a still background.",
+    files: [
+      {
+        name: "grain-gradient.tsx",
+        path: "src/registry/shaders/backgrounds/grain-gradient.tsx",
+      },
+    ],
+    themeToggle: false,
+    fullBleed: true,
+    usageProps: ['className="absolute inset-0 -z-10"'],
+    motion: {
+      implementation: "required",
+      intent:
+        "A grainy gradient background: a few saturated colours melt into each other in soft, bent bands over a solid base, with visible film grain on top. {speed|0=It's still, like a printed poster.|*=It moves slowly enough that you notice it changed rather than see it moving.}",
+      trigger: "{speed|0=None. Speed is 0, so it draws one still frame and the loop stays idle.|*=" + shader.trigger + "}",
+      states: [
+        "Base: {colorBase}, showing wherever no colour reaches.",
+        "Colours: the first {count} of `color1` to `color6`, placed at the matching [x, y] of {points} (0-1 from the top left). Each reaches {size} of the section's average side, drawn out {stretch}× along {angle}°.",
+        "Bands: two layers of noise bend the space the colours sit in (strength {warp}, scale {warpScale}, variation {seed}), so they become flowing bands rather than round blobs.",
+        "Film grain ({grain}) at {grainSize}px, stronger on the colours than on the darks. The grain itself doesn't move.",
+      ],
+      timing: [
+        "{speed|0=Still: no animation.|*=A continuous loop with no start or end, at speed {speed}. The colours wander around their points (amount {drift}) over about 30 seconds while the bends slowly change.}",
+        "Each frame advances time by at most 0.1s, so coming back to a background tab doesn't jump.",
+        "{paused|true=`paused` is on: it renders one still frame and the loop stays idle.|*=}",
+      ],
+      interruption: shader.interruption,
+      reducedMotion: shader.reducedMotion,
+      responsive:
+        "Points are fractions of the section and reach is measured against its area, so the composition holds in a wide hero, a tall card and on a phone. Rendering is capped at {maxPixelRatio}× device pixels.",
+      rules: [...shader.rules, "Keep the defaults (`GRAIN_GRADIENT_DEFAULTS`) for anything I haven't set. Don't move the points or change the seed: together they are the composition I chose."],
+      checks: [
+        "It matches the composition I chose: each colour near its point, blended in soft bands, with the base showing where no colour reaches.",
+        "The grain is visible but fine, and the soft ramps show no banding.",
+        "Text over it stays readable at every point of the loop. If not, move the text to where the base shows rather than adding an overlay.",
+        ...shader.checks.slice(0, 3),
+        "Block WebGL (or use a browser without WebGL2): a plain CSS version of the gradient shows instead.",
+      ],
+      apply: [
+        ...shader.apply.slice(0, 2),
+        "Give the section the base colour ({colorBase}) as its background too. The canvas carries its own CSS gradient as a fallback, so nothing else is needed without WebGL2.",
+      ],
+    },
+    controls: [
+      { type: "number", name: "speed", label: "Speed", default: 1, min: 0, max: 6, step: 0.1 },
+      { type: "number", name: "drift", label: "Drift", default: 0.4, min: 0, max: 1, step: 0.05, motion: true },
+      { type: "boolean", name: "paused", label: "Paused", default: false },
+      { type: "number", name: "count", label: "Colours", default: 4, min: 1, max: 6, step: 1, always: true },
+      { type: "color", name: "colorBase", label: "Base", default: "#050304" },
+      { type: "color", name: "color1", label: "Colour 1", default: "#3B3FE0" },
+      { type: "color", name: "color2", label: "Colour 2", default: "#E8475A", dependsOn: "count", dependsFrom: 2 },
+      { type: "color", name: "color3", label: "Colour 3", default: "#F0705C", dependsOn: "count", dependsFrom: 3 },
+      { type: "color", name: "color4", label: "Colour 4", default: "#FFC970", dependsOn: "count", dependsFrom: 4 },
+      { type: "color", name: "color5", label: "Colour 5", default: "#F29BF5", dependsOn: "count", dependsFrom: 5 },
+      { type: "color", name: "color6", label: "Colour 6", default: "#1F3DF5", dependsOn: "count", dependsFrom: 6 },
+      {
+        type: "points",
+        name: "points",
+        label: "Positions",
+        default: "0.02,0.02 0.08,0.34 0.5,0.04 0.98,0.08 0.5,0.5 0.8,0.6",
+        hint: "Drag the colour dots in the preview to place them. Click a dot to change its colour.",
+      },
+      { type: "number", name: "size", label: "Reach", default: 0.3, min: 0.1, max: 0.9, step: 0.01 },
+      { type: "number", name: "stretch", label: "Stretch", default: 1.6, min: 1, max: 5, step: 0.1 },
+      { type: "number", name: "angle", label: "Angle", default: -20, min: -90, max: 90, step: 1, unit: "°" },
+      { type: "number", name: "warp", label: "Bend", default: 0.5, min: 0, max: 2, step: 0.05 },
+      { type: "number", name: "warpScale", label: "Bend detail", default: 1, min: 0.3, max: 3, step: 0.1, motion: false },
+      { type: "number", name: "seed", label: "Variation", default: 8, min: 0, max: 100, step: 1 },
+      { type: "number", name: "grain", label: "Grain", default: 1, min: 0, max: 2, step: 0.1 },
+      { type: "number", name: "grainSize", label: "Grain size", default: 1, min: 1, max: 4, step: 0.5, unit: "px" },
+      { type: "number", name: "maxPixelRatio", label: "Max pixel ratio", default: 1.5, min: 0.5, max: 2, step: 0.5 },
+    ],
+    promptNotes: [
+      "It's a named export: `import { GrainGradient } from \"@/components/animations/grain-gradient\"`.",
+      "It renders a bare `<canvas>` (aria-hidden) that fills its parent, with a CSS version of the gradient behind it until the shader starts.",
+      "The file also exports `grainGradientCss(props)`, the CSS version on its own, and `GrainGradientEngine`, for drawing a frame at any size. The component doesn't need you to call either.",
+      "For many small cards, use downloaded images instead of one canvas per card: browsers cap WebGL contexts at about 16 per page.",
     ],
   },
   {

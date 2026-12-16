@@ -6,7 +6,8 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BezierEditor, parseEasing } from "@/components/bezier-editor";
-import type { Control, ControlValues } from "@/registry/types";
+import { cn } from "@/lib/utils";
+import { isControlOff, type Control, type ControlValues } from "@/registry/types";
 
 type Props = {
   controls: Control[];
@@ -68,7 +69,14 @@ function orderMotion(list: { control: Control; kind: Kind }[]) {
   }
   out.push(...easings.filter((e) => !used.has(e.control)).map((e) => e.control));
   out.push(...list.filter((c) => c.kind === "other").map((c) => c.control));
-  return out;
+  return nestDependents(out);
+}
+
+/** Moves each control that depends on a toggle in the same list to just after that toggle. */
+function nestDependents(list: Control[]) {
+  const names = new Set(list.map((c) => c.name));
+  const nested = (c: Control) => c.dependsOn !== undefined && names.has(c.dependsOn);
+  return list.filter((c) => !nested(c)).flatMap((c) => [c, ...list.filter((d) => d.dependsOn === c.name)]);
 }
 
 /** Splits controls into main motion, micro-interactions and everything else (copy, colours, sizes). */
@@ -78,7 +86,7 @@ function groupControls(controls: Control[]) {
   return {
     main: orderMotion(motion.filter((c) => !c.control.secondary)),
     micro: orderMotion(motion.filter((c) => c.control.secondary)),
-    rest: sorted.filter((c) => c.kind === null).map((c) => c.control),
+    rest: nestDependents(sorted.filter((c) => c.kind === null).map((c) => c.control)),
   };
 }
 
@@ -117,124 +125,135 @@ function ControlList({ controls, values, onChange }: Omit<Props, "motionNote">) 
   return (
     <>
       {controls.map((control) => {
-        const id = `control-${control.name}`;
-        const value = values[control.name];
-
-        switch (control.type) {
-          case "number":
-            return (
-              <div key={control.name} className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor={id}>{control.label}</Label>
-                  <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                    {value as number}
-                    {control.unit}
-                  </span>
-                </div>
-                <Slider
-                  id={id}
-                  min={control.min}
-                  max={control.max}
-                  step={control.step}
-                  value={[value as number]}
-                  onValueChange={([v]) => onChange(control.name, v)}
-                />
-              </div>
-            );
-
-          case "select": {
-            const isEasing = isEasingSelect(control);
-            // A curve dragged in the editor matches no preset; list it as Custom.
-            const custom = !control.options.some((o) => o.value === value);
-            return (
-              <div key={control.name} className="space-y-2">
-                <Label htmlFor={id}>{control.label}</Label>
-                <Select value={value as string} onValueChange={(v) => onChange(control.name, v)}>
-                  <SelectTrigger id={id} className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {control.options.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                    {custom && <SelectItem value={value as string}>Custom</SelectItem>}
-                  </SelectContent>
-                </Select>
-                {isEasing && (
-                  <BezierEditor
-                    label={control.label}
-                    value={value as string}
-                    onChange={(v) => onChange(control.name, v)}
-                  />
-                )}
-              </div>
-            );
-          }
-
-          case "color":
-            return (
-              <div key={control.name} className="space-y-2">
-                <Label htmlFor={id}>{control.label}</Label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    aria-label={`${control.label} picker`}
-                    value={value as string}
-                    onChange={(e) => onChange(control.name, e.target.value)}
-                    className="size-9 shrink-0 cursor-pointer rounded-md border bg-transparent p-1"
-                  />
-                  <Input
-                    id={id}
-                    value={value as string}
-                    onChange={(e) => onChange(control.name, e.target.value)}
-                    className="font-mono text-xs"
-                  />
-                </div>
-              </div>
-            );
-
-          case "boolean":
-            return (
-              <div key={control.name} className="flex items-center justify-between">
-                <Label htmlFor={id}>{control.label}</Label>
-                <Switch
-                  id={id}
-                  checked={value as boolean}
-                  onCheckedChange={(v) => onChange(control.name, v)}
-                />
-              </div>
-            );
-
-          case "points":
-            return (
-              <div key={control.name} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>{control.label}</Label>
-                  {value !== control.default && (
-                    <button
-                      type="button"
-                      className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                      onClick={() => onChange(control.name, control.default)}
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-                {control.hint && <p className="text-xs text-muted-foreground">{control.hint}</p>}
-              </div>
-            );
-
-          case "text":
-            return (
-              <div key={control.name} className="space-y-2">
-                <Label htmlFor={id}>{control.label}</Label>
-                <Input id={id} value={value as string} onChange={(e) => onChange(control.name, e.target.value)} />
-              </div>
-            );
-        }
+        const off = isControlOff(control, values);
+        return (
+          // `inert` blocks the mouse, keyboard and screen readers for every control type at once.
+          <div key={control.name} inert={off} className={cn("transition-opacity duration-150", off && "opacity-40")}>
+            <ControlField control={control} value={values[control.name]} onChange={onChange} />
+          </div>
+        );
       })}
     </>
   );
+}
+
+type FieldProps = { control: Control; value: ControlValues[string]; onChange: Props["onChange"] };
+
+function ControlField({ control, value, onChange }: FieldProps) {
+  const id = `control-${control.name}`;
+
+  switch (control.type) {
+    case "number":
+      return (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label htmlFor={id}>{control.label}</Label>
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              {value as number}
+              {control.unit}
+            </span>
+          </div>
+          <Slider
+            id={id}
+            min={control.min}
+            max={control.max}
+            step={control.step}
+            value={[value as number]}
+            onValueChange={([v]) => onChange(control.name, v)}
+          />
+        </div>
+      );
+
+    case "select": {
+      const isEasing = isEasingSelect(control);
+      // A curve dragged in the editor matches no preset; list it as Custom.
+      const custom = !control.options.some((o) => o.value === value);
+      return (
+        <div className="space-y-2">
+          <Label htmlFor={id}>{control.label}</Label>
+          <Select value={value as string} onValueChange={(v) => onChange(control.name, v)}>
+            <SelectTrigger id={id} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {control.options.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+              {custom && <SelectItem value={value as string}>Custom</SelectItem>}
+            </SelectContent>
+          </Select>
+          {isEasing && (
+            <BezierEditor
+              label={control.label}
+              value={value as string}
+              onChange={(v) => onChange(control.name, v)}
+            />
+          )}
+        </div>
+      );
+    }
+
+    case "color":
+      return (
+        <div className="space-y-2">
+          <Label htmlFor={id}>{control.label}</Label>
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              aria-label={`${control.label} picker`}
+              value={value as string}
+              onChange={(e) => onChange(control.name, e.target.value)}
+              className="size-9 shrink-0 cursor-pointer rounded-md border bg-transparent p-1"
+            />
+            <Input
+              id={id}
+              value={value as string}
+              onChange={(e) => onChange(control.name, e.target.value)}
+              className="font-mono text-xs"
+            />
+          </div>
+        </div>
+      );
+
+    case "boolean":
+      return (
+        <div className="flex items-center justify-between">
+          <Label htmlFor={id}>{control.label}</Label>
+          <Switch
+            id={id}
+            checked={value as boolean}
+            onCheckedChange={(v) => onChange(control.name, v)}
+          />
+        </div>
+      );
+
+    case "points":
+      return (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label>{control.label}</Label>
+            {value !== control.default && (
+              <button
+                type="button"
+                className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                onClick={() => onChange(control.name, control.default)}
+              >
+                Reset
+              </button>
+            )}
+          </div>
+          {control.hint && <p className="text-xs text-muted-foreground">{control.hint}</p>}
+        </div>
+      );
+
+    case "text":
+      return (
+        <div className="space-y-2">
+          <Label htmlFor={id}>{control.label}</Label>
+          <Input id={id} value={value as string} onChange={(e) => onChange(control.name, e.target.value)} />
+        </div>
+      );
+  }
 }

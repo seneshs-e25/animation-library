@@ -86,9 +86,23 @@ export type Control = (
    * "Micro-interactions" sub-heading, after the main motion.
    */
   secondary?: boolean;
+  /**
+   * Name of the on/off control this one needs. While that's off, this one has
+   * no effect, so the panel lists it right after the toggle and greys it out.
+   */
+  dependsOn?: string;
+  /** With a number in `dependsOn`: the value it has to reach before this one has an effect. */
+  dependsFrom?: number;
 };
 
 export type ControlValues = Record<string, string | number | boolean>;
+
+/** True when the control has no effect right now, because the one it depends on is off or too low. */
+export function isControlOff(control: Control, values: ControlValues): boolean {
+  if (control.dependsOn === undefined) return false;
+  const parent = values[control.dependsOn];
+  return parent === false || (control.dependsFrom !== undefined && Number(parent) < control.dependsFrom);
+}
 
 /** Parses a `points` control value, "x,y x,y ...", into [x, y] pairs. */
 export function parsePoints(value: string): [number, number][] {
@@ -177,6 +191,8 @@ export type AssetSlot = {
 export type RegistryEntry = {
   slug: string;
   title: string;
+  /** What the copied prompt calls it, when the title describes the tool rather than the effect. */
+  promptTitle?: string;
   description: string;
   category: CategoryId;
   /** Group id inside the category, e.g. `button-hovers`. */
@@ -193,7 +209,7 @@ export type RegistryEntry = {
   recreated?: string;
   /**
    * Date the component joined the library (YYYY-MM-DD). The Introduction page
-   * lists the most recent additions.
+   * tags the most recent additions "New".
    */
   added?: string;
   /** Exported component name, used in the usage snippet and prompt. */

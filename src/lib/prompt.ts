@@ -1,4 +1,4 @@
-import { pointsLiteral, type AssetSlot, type Control, type ControlValues, type RegistryEntry } from "@/registry/types";
+import { isControlOff, pointsLiteral, type AssetSlot, type Control, type ControlValues, type RegistryEntry } from "@/registry/types";
 
 function formatProp(control: Control, value: ControlValues[string]) {
   if (control.type === "points") return `${control.name}={${pointsLiteral(String(value))}}`;
@@ -12,7 +12,7 @@ export function buildUsage(entry: RegistryEntry, values: ControlValues) {
   const props = [
     ...(entry.usageProps ?? []),
     ...entry.controls
-    .filter((c) => values[c.name] !== undefined && (c.always || values[c.name] !== c.default))
+    .filter((c) => values[c.name] !== undefined && !isControlOff(c, values) && (c.always || values[c.name] !== c.default))
     .map((c) => formatProp(c, values[c.name])),
   ];
 
@@ -165,7 +165,7 @@ export function buildPrompt(entry: RegistryEntry, sources: Source[], values: Con
  * reference, and the agent should map them to the site's palette.
  */
 function colourSpec(entry: RegistryEntry, values: ControlValues) {
-  const colours = entry.controls.filter((c) => c.type === "color");
+  const colours = entry.controls.filter((c) => c.type === "color").filter((c) => !isControlOff(c, values));
   if (!colours.length) return [];
 
   const line = (c: (typeof colours)[number]) => `${c.label}: \`${values[c.name] ?? c.default}\``;
@@ -241,9 +241,11 @@ React + WebGL2, no dependencies. Create ${sources.length > 1 ? "these files" : "
 
 React + Tailwind CSS v4. It's a working example of the spec; adapt it to the site's stack if needed. Create ${sources.length > 1 ? "these files" : "this file"} in an \`animations\` folder inside the project's components directory (e.g. \`src/components/animations/\` if the project uses \`src/\`).`;
 
-  return `# ${entry.title}: animation brief
+  const title = entry.promptTitle ?? entry.title;
 
-Add the "${entry.title}" animation to this site. ${f(m.intent)}
+  return `# ${title}: animation brief
+
+Add the "${title}" animation to this site. ${f(m.intent)}
 
 ${intro}
 
