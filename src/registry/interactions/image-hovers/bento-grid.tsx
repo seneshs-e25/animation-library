@@ -126,7 +126,7 @@ function Card({ tile, slot }: { tile: BentoTile; slot: (typeof SLOTS)[number] })
   return linked ? (
     <a
       href={tile.href}
-      className={`${shell} outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0054D7]`}
+      className={`${shell} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0054D7]`}
     >
       {body}
     </a>

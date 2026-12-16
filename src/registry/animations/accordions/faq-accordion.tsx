@@ -82,7 +82,7 @@ export function FaqAccordion({
               className={[
                 "flex w-full gap-x-[25px] px-[25px] pt-5 text-left",
                 isOpen ? "cursor-default pb-0" : "cursor-pointer pb-5",
-                "rounded-[20px] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0054D7]",
+                "rounded-[20px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0054D7]",
               ].join(" ")}
             >
               {numbered && (

@@ -63,7 +63,7 @@ export function OutlineSweepButton({
         "text-center text-xl leading-none font-normal tracking-[-0.1px] text-(--sweep-color) no-underline",
         "transition-transform duration-(--sweep-press-t) ease-(--sweep-press-ease) active:scale-(--sweep-press)",
         "motion-reduce:transition-none motion-reduce:active:scale-100",
-        "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sweep-color)",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sweep-color)",
         className
       )}
       style={

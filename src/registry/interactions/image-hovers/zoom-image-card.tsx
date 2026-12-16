@@ -57,7 +57,7 @@ export function ZoomImageCard({
   return (
     <a
       className={cn(
-        "group block no-underline outline-none",
+        "group block no-underline",
         "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--zoom-frame) focus-visible:rounded-(--zoom-radius)",
         className
       )}

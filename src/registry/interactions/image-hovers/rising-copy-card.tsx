@@ -91,7 +91,7 @@ export function RisingCopyCard({
       className={cn(
         "group @container relative isolate flex w-full max-w-(--rc-w) flex-col overflow-hidden no-underline",
         "rounded-(--rc-radius) bg-(--rc-color) p-(--rc-pad) text-white",
-        "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rc-chip-from)",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rc-chip-from)",
         className
       )}
       style={

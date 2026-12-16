@@ -69,7 +69,7 @@ export function ColorSnapButton({
         "active:[transition-duration:var(--snap-press-t),var(--snap-press-t)] active:[transition-timing-function:var(--snap-press-ease),var(--snap-press-ease)]",
         "hover:bg-(--snap-hover) focus-visible:bg-(--snap-hover) active:bg-(--snap-active) active:scale-(--snap-press)",
         "motion-reduce:transition-none! motion-reduce:active:scale-100",
-        "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--snap-hover)",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--snap-hover)",
         className
       )}
       style={

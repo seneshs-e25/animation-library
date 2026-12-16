@@ -65,7 +65,7 @@ export function GhostFillButton({
         "motion-reduce:transition-none! motion-reduce:active:scale-100",
         "hover:bg-(--ghost-fill) hover:text-(--ghost-hover-text)",
         "focus-visible:bg-(--ghost-fill) focus-visible:text-(--ghost-hover-text)",
-        "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ghost-color)]",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ghost-color)]",
         className
       )}
       style={

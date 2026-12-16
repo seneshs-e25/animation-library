@@ -109,7 +109,7 @@ export function VideoHoverCard({
     <a
       ref={cardRef}
       className={cn(
-        "group relative isolate block overflow-hidden rounded-(--vh-radius) bg-neutral-900 no-underline outline-none",
+        "group relative isolate block overflow-hidden rounded-(--vh-radius) bg-neutral-900 no-underline",
         "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current",
         className,
       )}

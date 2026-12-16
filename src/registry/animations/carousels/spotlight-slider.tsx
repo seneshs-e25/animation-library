@@ -472,7 +472,7 @@ function ArrowButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "group absolute top-1/2 z-2 hidden size-[50px] -translate-y-1/2 items-center justify-center rounded-full bg-white text-(--ss-accent) shadow-[0_34px_40px_rgba(0,26,71,0.1),0_5px_20px_rgba(0,26,71,0.05)] outline-none transition-colors duration-(--ss-arrow-duration) ease-(--ss-control-ease) @min-[768px]:flex",
+        "group absolute top-1/2 z-2 hidden size-[50px] -translate-y-1/2 items-center justify-center rounded-full bg-white text-(--ss-accent) shadow-[0_34px_40px_rgba(0,26,71,0.1),0_5px_20px_rgba(0,26,71,0.05)] transition-colors duration-(--ss-arrow-duration) ease-(--ss-control-ease) @min-[768px]:flex",
         "focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-(--ss-accent)",
         "enabled:[@media(hover:hover)]:hover:bg-(--ss-accent) enabled:[@media(hover:hover)]:hover:text-white disabled:cursor-default",
         className,
