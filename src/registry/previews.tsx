@@ -37,6 +37,7 @@ import { ProductTabs, ProductPanel } from "./animations/tabs/product-tabs";
 import { ScrollTextReveal } from "./animations/scroll-triggers/scroll-text-reveal";
 import { CountUp } from "./animations/text-effects/count-up";
 import { SpectrumText } from "./animations/text-effects/spectrum-text";
+import { MagneticText } from "./animations/text-effects/magnetic-text";
 import { GradientSweepText } from "./animations/text-effects/gradient-sweep-text";
 import { ScrollShiftHeadline } from "./animations/scroll-triggers/scroll-shift-headline";
 import { RisingHeadline } from "./animations/text-effects/rising-headline";
@@ -1050,6 +1051,32 @@ function GradientWipeDemo({ values }: { values: ControlValues }) {
   );
 }
 
+/** The Pop Site hero headline; the whole section tracks the pointer, as on the original. */
+function MagneticTextDemo({ values }: { values: ControlValues }) {
+  return (
+    <section
+      className={`${interMedium.className} flex w-full flex-col items-center justify-center self-stretch bg-[radial-gradient(ellipse_70%_45%_at_50%_0%,#E8EEFC,#FFFFFF)] px-6 py-24 text-center`}
+    >
+      <h1 className="max-w-[900px] text-[clamp(40px,6.4vw,76px)] leading-[1.04] font-medium tracking-[-0.035em] text-balance text-[#0A0A0B]">
+        <MagneticText
+          color={values.color as string}
+          pull={values.pull as number}
+          reach={values.reach as number}
+          tilt={values.tilt as number}
+          stiffness={values.stiffness as number}
+          damping={values.damping as number}
+          area={values.area as string}
+        >
+          A new way to make a truly stunning site.
+        </MagneticText>
+      </h1>
+      <p className="mt-5 max-w-[620px] text-[clamp(16px,1.6vw,19px)] leading-[1.55] font-normal text-[#6B6F76]">
+        Choose a template, edit with a form. Move your mouse over the headline.
+      </p>
+    </section>
+  );
+}
+
 /** The Beside section headline, with a Replay button since it plays once. */
 function SpectrumTextDemo({ values }: { values: ControlValues }) {
   const [run, setRun] = useState(0);
@@ -1910,6 +1937,7 @@ export const previews: Record<
   },
   "rising-headline": ({ values }) => <RisingHeadlineDemo values={values} />,
   "count-up": ({ values }) => <CountUpDemo values={values} />,
+  "magnetic-text": ({ values }) => <MagneticTextDemo values={values} />,
   "spectrum-text": ({ values }) => <SpectrumTextDemo values={values} />,
   "gradient-sweep-text": ({ values }) => <GradientSweepTextDemo values={values} />,
   "typing-headline": ({ values }) => <TypingHeadlineDemo values={values} />,

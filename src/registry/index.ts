@@ -1908,6 +1908,92 @@ export const registry: RegistryEntry[] = [
     ],
   },
   {
+    slug: "magnetic-text",
+    added: "2026-12-21",
+    title: "Magnetic text",
+    description:
+      "Letters near the pointer lean towards it, tilt, grow slightly and turn blue, each on its own spring, so a ripple of letters follows the mouse across the headline, used on Pop Site website",
+    category: "animations",
+    group: "text-effects",
+    level: "atom",
+    source: "https://pop.site/",
+    componentName: "MagneticText",
+    files: [
+      {
+        name: "magnetic-text.tsx",
+        path: "src/registry/animations/text-effects/magnetic-text.tsx",
+      },
+    ],
+    usageChildren: "A new way to make a truly stunning site.",
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "The headline notices the pointer. Letters close to it are drawn towards it like iron filings to a magnet and light up in the accent colour, and they spring back when it moves on. It should feel playful but soft: a ripple that follows the hand, never a jolt, and the words always stay readable.",
+      trigger:
+        "Mouse or pen movement {area|self=over the text itself|parent=over the element around the text|*=anywhere inside the nearest `{area}` around the text}. Touch is ignored, so scrolling on a phone never moves the letters. When the pointer leaves that area every letter springs back.",
+      states: [
+        "At rest: plain text in its own colour, every letter flat.",
+        "Each letter's strength is a smoothstep of its distance from the pointer: 1 under the pointer, easing to 0 at {reach}px. Letters further away don't move.",
+        "Movement at full strength: it moves towards the pointer by {pull}% × 0.5 of the vertical gap and a quarter of that sideways, so letters mostly rise or dip towards the pointer.",
+        "Tilt: up to {tilt}° towards the pointer, full at half of {reach}px sideways, leaning one way on the left of the pointer and the other way on the right. Scale grows to 1 + {pull}% × 0.09. Pivot at 50% 60% of the letter.",
+        "Colour: the letter's `color` mixes from the text colour towards {color} by the same strength (`color-mix(in srgb, {color} k%, currentColor)`).",
+      ],
+      timing: [
+        "No fixed duration: every value (x, y, angle, scale, colour) follows its target on its own spring, stiffness {stiffness}, damping {damping}, mass 1.",
+        "Step it in three sub-steps per frame with the frame time capped at 32ms, so a slow frame can't fling the letters.",
+        "Stop the animation loop once everything has settled; only run it while something moves.",
+      ],
+      interruption:
+        "Fully continuous: the springs keep their velocity, so changing direction or leaving mid-way just retargets them from where they are. Nothing jumps.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce`, no transforms at all. Letters near the mouse still take on the accent colour, instantly, with no spring.",
+      responsive:
+        "The same at every size; distances are in px, so on a smaller headline the reach covers more letters. Phones and tablets get plain text, since touch is ignored.",
+      rules: [
+        "Split into letters with `Intl.Segmenter` (graphemes), each `display: inline-block` inside a `white-space: nowrap` word, so words never break across lines.",
+        "Put the plain string in a visually hidden span for screen readers and mark the letters `aria-hidden`.",
+        "Measure letter centres with `offsetLeft` / `offsetTop` (which ignore transforms), again on resize and when fonts load, and take the pointer relative to the text's first line box.",
+        "Write `transform` and a `--k` custom property straight to each letter's style from the animation loop; never through React state.",
+        "Use it on one large headline. On body text the letters are too small and the movement just looks like noise.",
+      ],
+      checks: [
+        "Move the mouse slowly along the headline: the letters under it rise or dip towards it, lean, grow a little and turn {color}, and the effect fades out smoothly with distance.",
+        "Move it away or out of the area: every letter springs back with a small overshoot and ends exactly flat, in the text colour.",
+        "Flick the mouse across fast: no letter jumps or flies off.",
+        "On a narrow screen the headline wraps at spaces only, and the effect still lines up with the pointer on every line.",
+        "On a touch device the text never moves.",
+        "Turn on reduced motion: the letters don't move, but still change colour near the mouse.",
+      ],
+    },
+    controls: [
+      { type: "number", name: "pull", label: "Pull", default: 50, min: 0, max: 100, step: 5, motion: true },
+      { type: "number", name: "reach", label: "Reach", default: 220, min: 60, max: 500, step: 10, unit: "px", motion: true },
+      { type: "number", name: "tilt", label: "Tilt", default: 10, min: 0, max: 30, step: 1, unit: "°", motion: true },
+      { type: "number", name: "stiffness", label: "Spring stiffness", default: 380, min: 50, max: 1000, step: 10, motion: true },
+      { type: "number", name: "damping", label: "Spring damping", default: 26, min: 5, max: 60, step: 1, motion: true },
+      {
+        type: "select",
+        name: "area",
+        label: "Pointer area",
+        default: "section",
+        options: [
+          { label: "Whole section (Pop Site)", value: "section" },
+          { label: "Just the text", value: "self" },
+        ],
+        motion: true,
+      },
+      { type: "color", name: "color", label: "Highlight color", default: "#3B82F6" },
+    ],
+    promptNotes: [
+      "Put it inside the site's own heading: `<h1><MagneticText>Your headline</MagneticText></h1>`. The heading keeps its font, size and colour; letters that aren't near the pointer stay in that colour.",
+      "`children` must be a plain string, because it's split into letters.",
+      "`area` decides where the pointer counts: `\"parent\"` (default) is the heading, `\"self\"` only the text, or pass a selector such as `\"section\"` so the whole hero drives it, as on Pop Site.",
+      "It is a Client Component (\"use client\"). Drop it into a Server Component's markup as-is; it server-renders the split letters with the plain string for screen readers.",
+      "Original typography: General Sans (Fontshare) weight 500, clamp(40px, 6.4vw, 76px), line-height 1.04, -0.035em tracking, #0A0A0B, centred with `text-wrap: balance`, on a white hero with a faint blue glow at the top. The demo uses Inter 500, the original's own fallback.",
+    ],
+  },
+  {
     slug: "spectrum-text",
     added: "2026-12-16",
     title: "Spectrum text",
