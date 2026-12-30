@@ -88,7 +88,8 @@ type Letter = {
 
 /**
  * Cipher reveal: a headline that decodes out of scrambled characters, letter
- * by letter. Recreated from React Bits Pro's Cipher Reveal.
+ * by letter. Recreated by looking at React Bits Pro's Cipher
+ * Reveal; the code is our own.
  *
  * How it works:
  * - Each letter is an inline-block holding the real character (the "face")

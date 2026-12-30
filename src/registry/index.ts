@@ -26,6 +26,7 @@ export const categories: Category[] = [
       { id: "pin-scrollers", title: "Pin scrollers" },
       { id: "tabs", title: "Tabs" },
       { id: "accordions", title: "Accordions" },
+      { id: "page-transitions", title: "Page & route transitions" },
     ],
   },
   {
@@ -33,6 +34,108 @@ export const categories: Category[] = [
     title: "Shaders",
     groups: [{ id: "backgrounds", title: "Backgrounds" }],
   },
+];
+
+/** What every page transition has in common, whichever way it moves. */
+const pageTransition = {
+  added: "2026-12-29",
+  category: "animations",
+  group: "page-transitions",
+  level: "page",
+  usageChildren: "{children}",
+  themeToggle: false,
+  fullBleed: true,
+} satisfies Partial<RegistryEntry>;
+
+const pageTransitionFiles = (kind: "cover" | "snapshot", name: string) =>
+  ["page-transition-core.tsx", `${kind}-transition.tsx`, name].map((file) => ({
+    name: file,
+    path: `src/registry/animations/page-transitions/${file}`,
+  }));
+
+const pageTransitionTrigger =
+  "A click (or Enter) on any link to another page of the site, or a call to `usePageTransition()`. New-tab clicks, downloads, external links, #anchors, links that only change the query string, and the browser's back and forward buttons all behave as normal, with no transition.";
+
+const pageTransitionReduced = "Under `prefers-reduced-motion: reduce` there's no transition. The page changes straight away.";
+
+const pageTransitionApply = (component: string) => [
+  `Wrap everything inside \`<body>\` in the root layout with \`<${component}>\`, header and footer included, so their links are picked up too. The layout stays a Server Component.`,
+  "Leave the site's links, pages and styles as they are. Existing `next/link` links and plain `<a>` tags work without changes.",
+  "Where code calls `router.push()` to change page and should have the transition, call the function from `usePageTransition()` instead.",
+  "If the site already has a page transition, replace it rather than running both. Tell me what you removed.",
+  "If the project isn't Next.js App Router, remove the `next/navigation` parts of `page-transition-core.tsx` and pass its router's current pathname (`path`) and navigate function (`onNavigate`).",
+];
+
+const pageTransitionNotes = (component: string) => [
+  `Use it in \`app/layout.tsx\`: \`<body><${component}>{children}</${component}></body>\`, with the header and footer inside it too. Keep the files in the same folder.`,
+  "Add `data-no-transition` to a link (or a parent) that should skip it, such as a link that opens a dialog.",
+  "If the site sets `basePath` in next.config, pass the same value as `basePath`.",
+];
+
+const pageTransitionChecks = [
+  "Cmd/Ctrl-click, external links, #anchors and the back button work as they did before.",
+  "Run a production build. It passes, including any pages with dynamic routes.",
+  "With reduced motion on: pages change with no transition.",
+];
+
+/** Transitions that hide the old page completely before the page changes. */
+const coverTransition = {
+  notes: [
+    "Pick a colour that differs from the page backgrounds. If they match, the movement can't be seen.",
+    "`onPhaseChange` reports `covering`, `swapping`, `revealing` and `idle`. Start a page's entrance animation on `revealing`, or it plays unseen. It's a function, so pass it from a Client Component.",
+  ],
+  change:
+    "Page change: only once the screen is fully covered does the route change. It stays covered until the new page (or its loading state, if it has one) has rendered.",
+  interruption:
+    "Another link while it's closing: it keeps going and opens on the latest one. Another link while it's opening: it closes again from wherever it is, without jumping. If the new page takes more than 8 seconds, it opens anyway so nobody is stuck behind it.",
+  rules: [
+    "Don't transform the page itself: that breaks `position: fixed` and `sticky` inside it.",
+    "Mount it once in the root layout, so it survives the page change. In a page or `template.tsx` it would be removed halfway through.",
+    "Change the route after the cover finishes, never on the click.",
+  ],
+  checks: [
+    "Click a link to another page: the screen is fully covered before anything changes, and the new page starts at the top.",
+    "Neither page flashes before, during or after, and there are no lines or gaps while it's covered.",
+    "Click a second link while it's opening: it closes again smoothly and opens on that page.",
+    ...pageTransitionChecks,
+  ],
+};
+
+/** Transitions that show both pages at once, using the browser's View Transitions. */
+const snapshotTransition = {
+  notes: [
+    "It uses the browser's View Transitions (current Chrome, Edge, Safari and Firefox). In a browser without them, the page changes straight away.",
+    "The old page is a still picture while the new one loads, so slow pages need a `loading.tsx`: the transition then runs to the loading state at once. After `maxWait` (3 seconds) the page changes without the effect.",
+  ],
+  picture: "Both pages are full-screen pictures taken by the browser, so scroll position, sticky headers and layout stay exactly as they were.",
+  interruption:
+    "The page doesn't take clicks while it runs. A second change from code or the keyboard finishes the first one at once and starts its own.",
+  rules: [
+    "Use `document.startViewTransition` as the reference does, and animate its `::view-transition-old` and `::view-transition-new` pictures. Don't keep two copies of the page mounted.",
+    "Mount it once in the root layout, so it survives the page change.",
+    "The styles only apply while `html` has `data-page-snapshot`, so any other view transitions on the site are left alone.",
+  ],
+  checks: [
+    "Click a link to another page: both pages are visible during the change, and the new one ends exactly in place with no jump on the last frame.",
+    "Scroll halfway down a long page, then click a link: the old page stays at that scroll position as it leaves, and the new page starts at the top.",
+    ...pageTransitionChecks,
+  ],
+};
+
+const snapshotTiming = "{duration}ms, `{ease}`. Both pages share the same clock.";
+const snapshotControls = (duration: number, ease: string) =>
+  [
+    { type: "number", name: "duration", label: "Duration", default: duration, min: 300, max: 2500, step: 50, unit: "ms" },
+    { type: "select", name: "ease", label: "Easing", default: ease, options: easingOptions },
+  ] satisfies RegistryEntry["controls"];
+const snapshotBackground = { type: "color", name: "background", label: "Behind the pages", default: "#000000" } as const;
+
+const coverTimingControls = (cover: number, reveal: number, eases: boolean): RegistryEntry["controls"] => [
+  { type: "number", name: "coverDuration", label: "Cover", default: cover, min: 200, max: 1500, step: 50, unit: "ms" },
+  ...(eases ? [{ type: "select", name: "coverEase", label: "Cover easing", default: easings.inOut, options: easingOptions } as const] : []),
+  { type: "number", name: "holdDuration", label: "Hold", default: 100, min: 0, max: 1000, step: 50, unit: "ms" },
+  { type: "number", name: "revealDuration", label: "Reveal", default: reveal, min: 200, max: 1500, step: 50, unit: "ms" },
+  ...(eases ? [{ type: "select", name: "revealEase", label: "Reveal easing", default: easings.inOut, options: easingOptions } as const] : []),
 ];
 
 /** Trigger wording shared by the button hovers. */
@@ -464,6 +567,212 @@ export const registry: RegistryEntry[] = [
       timingNote,
       "Original typography: Objectivity (licensed) at weight 500, -0.03em tracking; the component inherits the site's font.",
       "Changes from the original: it scales an inner layer so the edge can't flicker, and adds a press, a focus state and a reduced-motion version.",
+    ],
+  },
+  {
+    slug: "orbit-glow",
+    added: "2026-12-22",
+    title: "Orbit glow",
+    description:
+      "A multicoloured light travels around the edge of the pill, a crisp line with a soft glow spilling outside it, used on the Google AI Mode prompt box",
+    category: "interactions",
+    group: "button-hovers",
+    level: "atom",
+    source: "https://www.google.com/search?q=gemini+ai&udm=50",
+    recreated: "Google Search",
+    componentName: "OrbitGlowButton",
+    files: [
+      {
+        name: "orbit-glow-button.tsx",
+        path: "src/registry/interactions/button-hovers/orbit-glow-button.tsx",
+      },
+    ],
+    usageChildren: "Ask anything",
+    motion: {
+      intent:
+        "A glow for a call-to-action that should feel alive, such as an AI feature. A multicoloured light runs around the edge of the pill: a crisp line right on the rim, with a soft glow spilling outside it. The light changes colour as it goes. The button itself stays still and readable; only its edge is lit.",
+      trigger: `{show|always=None: the light is always on and loops. Hover changes nothing.|click=Click or tap, or Enter / Space from the keyboard. Each click plays one burst of light. Hover changes nothing.|*=${hoverTrigger("lit state")}}`,
+      states: [
+        "{show|always=The light is always at full opacity.|click=Light: hidden at rest. On click its `opacity` goes from 0 to 1, holds, then returns to 0.|*=Light: `opacity` 0 → 1 as a whole. It keeps orbiting underneath, so it can appear at any point of the edge.}",
+        "{show|click=Sweep|*=Orbit}: an arc of light covering about 40% of the edge travels clockwise{show|click=, once, through 290° (from -90° to 200°)|*=}. It's brightest near its leading end, with a long fading tail and a short soft front.",
+        "Two layers of the same light: a wide arc blurred by {spread}px for the glow{show|click= (during the burst the blur swells and settles: 0.125, 1.25, 0.625, 0.875, then 0.125 times that, at 0%, 15%, 25%, 45% and 100%)|*=}, and a narrower one blurred by 0.5px for the crisp {edge}px line on the rim.",
+        "Colour: four colours sit at fixed places around the edge and blend into each other. The light reveals them as it passes, so it shifts through two or three at a time.",
+        pressState,
+        "An opaque plate in the button colour covers the middle, so no light shows through behind the label. Size, padding and label don't change.",
+      ],
+      timing: [
+        "{show|click=Burst: {burst}ms in total, played once per click.|*=Orbit: one trip every {orbit}ms, linear, looping.}",
+        "{show|click=Sweep: the full {burst}ms, easing `cubic-bezier(0, 0, 0, 1)`, so it shoots off and glides to a stop.|*=}",
+        "{show|click=Opacity: up over the first 25% (`cubic-bezier(0, 0, 0, 1)`), held until 50%, then down to 0 by the end (`cubic-bezier(0.3, 0, 0.8, 0.15)`).|*=}",
+        "{show|always=|click=|*=Light in: {duration}ms, easing `{ease}`.}",
+        "{show|always=|click=|*=Light out: {exitDuration}ms, easing `{exitEase}`.}",
+        pressTiming,
+      ],
+      interruption:
+        "{show|always=Nothing interrupts the loop.|click=Leaving doesn't cut it short: the burst always plays to the end. Clicking again mid-burst restarts the sweep, starting from the brightness it had reached so it never blinks off.|*=Fade the light with a CSS transition, never by starting and stopping the orbit. If the pointer leaves mid-fade, the light fades back from wherever it is while it keeps travelling. It never jumps, freezes or restarts.}",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce`, nothing travels. The arc mask is removed, so the whole edge is lit evenly in all four colours{show|always=|click=, and simply fades in and out once per click|*=, and still fades in and out on hover and focus}. No press scale.",
+      rules: [
+        "Animate only `rotate` and `opacity`{show|click= (plus the glow's blur, for the length of the burst)|*=}. Turn the masked arc one way and the colour wheel inside it back by the same amount; don't animate gradient angles through `@property`, which repaints every frame.",
+        "Stretch the turning square sideways (`scaleX(3)`) inside a wrapper, so the light moves evenly around a wide pill instead of racing along the long sides.",
+        "Clip each layer to the pill, slightly larger than the button (`inset: -{edge}px`), then blur that same clipped element. The blur has to spill outside, so the button itself must not have `overflow: hidden`, and neither should a tight parent.",
+        "The plate has to be opaque. With a transparent button the light shows through the middle.",
+        "{show|always=|click=Play the burst with the Web Animations API (`element.animate`) from the click handler, not by toggling a class: it restarts cleanly and leaves nothing behind.|*=Hide the light with `visibility` as well as `opacity` at rest, so the browser doesn't draw it while it can't be seen.}",
+        "{show|click=Use it on a button that acts on the page (send, generate, ask). On a link that navigates straight away the burst is never seen.|*=}",
+        "Use it on one key button per view. Several at once compete for attention.",
+      ],
+      checks: [
+        "{show|always=The light is on without hovering and travels clockwise, once every {orbit}ms, with no jump where the loop restarts.|click=Click: the light shoots around the edge once and is gone after {burst}ms. Nothing shows before the click or after the burst.|*=Hover: the light fades in over {duration}ms and travels clockwise, once every {orbit}ms, with no jump where the loop restarts.}",
+        "{show|click=Click quickly several times: each click restarts the sweep, and the light never blinks off or gets stuck on.|*=Watch one full trip: the light passes through all four colours, and moves at a similar pace along the sides and around the ends.}",
+        "The glow spills outside the pill on every side and isn't cut off by a parent. The middle of the button stays one flat colour.",
+        "{show|always=|click=|*=Move the pointer off halfway through the fade: it fades back from there and keeps moving, with no snap.}",
+        pressCheck,
+        "Tab to the button: {show|always=it shows|click=pressing Enter plays the burst, and it shows|*=it lights up the same way, plus} a visible focus outline.",
+        "Turn on reduced motion: the whole edge {show|click=lights up and fades once per click|*=is lit at once} and nothing travels.",
+      ],
+    },
+    controls: [
+      { type: "color", name: "color", label: "Button color", default: "#373842" },
+      { type: "color", name: "textColor", label: "Text color", default: "#FFFFFF" },
+      { type: "color", name: "glow1", label: "Glow 1", default: "#3186FF" },
+      { type: "color", name: "glow2", label: "Glow 2", default: "#FC413D" },
+      { type: "color", name: "glow3", label: "Glow 3", default: "#FEC700" },
+      { type: "color", name: "glow4", label: "Glow 4", default: "#0EBC5F" },
+      {
+        type: "select",
+        name: "show",
+        label: "Show light",
+        default: "hover",
+        options: [
+          { label: "Orbit on hover", value: "hover" },
+          { label: "Orbit always", value: "always" },
+          { label: "One burst on click", value: "click" },
+        ],
+        motion: true,
+      },
+      { type: "number", name: "orbit", label: "Orbit", default: 3000, min: 1000, max: 10000, step: 100, unit: "ms" },
+      { type: "number", name: "burst", label: "Click burst", default: 650, min: 200, max: 2000, step: 50, unit: "ms" },
+      { type: "number", name: "spread", label: "Glow spread", default: 8, min: 0, max: 24, step: 1, unit: "px" },
+      { type: "number", name: "edge", label: "Edge thickness", default: 1.5, min: 0.5, max: 5, step: 0.5, unit: "px" },
+      ...buttonTimingControls({ in: 350, out: 350, ease: "cubic-bezier(0.2, 0, 0, 1)" }),
+    ],
+    promptNotes: [
+      "With an `href` it renders an <a>; without one it renders a <button type=\"button\">, for actions on the page. Pass `onClick` and other props as usual.",
+      "`show`: `\"hover\"` orbits on hover and focus, `\"always\"` orbits all the time, `\"click\"` plays one burst per click. `orbit` sets the pace of the first two and `burst` the length of the third. For `\"click\"`, leave `href` out unless the link stays on the page.",
+      "It is a Client Component (\"use client\"); it can be rendered from a Server Component page.",
+      "It works on light and dark sections. On a light one, pass a light `color` and a dark `textColor`, as Google's light theme does.",
+      "`glow1` to `glow4` run clockwise from the top. For a quieter look, use shades of one brand colour.",
+      timingNote,
+      "Changes from the original: Google plays the light once, for 650ms, when you send a prompt; `show=\"click\"` matches that, and the other two modes keep it orbiting. The colours are spaced evenly around the edge, and the press, focus and reduced-motion states are added.",
+    ],
+  },
+  {
+    slug: "star-border",
+    added: "2026-12-28",
+    title: "Star border",
+    description:
+      "A point of light with a comet tail travels around the button's border, darts around once on hover and sends light out from wherever it's pressed, based on Star Border from React Bits",
+    category: "interactions",
+    group: "button-hovers",
+    level: "atom",
+    source: "https://reactbits.dev/animations/star-border",
+    componentName: "StarBorderButton",
+    files: [
+      {
+        name: "star-border-button.tsx",
+        path: "src/registry/interactions/button-hovers/star-border-button.tsx",
+      },
+    ],
+    usageChildren: "Get started",
+    motion: {
+      intent:
+        "A quiet button with one small sign of life: a spark running along its edge, its light falling on the button and the page around it. It answers quickly when touched, and never gets in the way of the label.",
+      trigger:
+        "{hover|reveal=The star is hidden until pointer hover or keyboard focus (`:focus-visible`).|none=The star travels all the time; hover changes nothing.|*=The star travels all the time. Pointer hover and keyboard focus (`:focus-visible`) trigger the hover state.}{pressPulse|true= Pressing, or Enter / Space, sends out a pulse.|*=} Touch has no hover.",
+      states: [
+        "Star: {stars} on the border, going {direction}, each with a tail {trail} of the border long that fades to nothing with the square of the distance. The tail grows with the star's speed, up to 60% of the border.",
+        "Glow ({glow}): a soft radial light centred on the star, spilling onto the button and up to 48px outside it.",
+        "{hover|lap=Hover: the star makes one extra lap on top of its normal movement, speeding up and slowing down smoothly.|brighten=Hover: the glow grows stronger and the whole border lights up faintly.|reveal=Hover: the star fades in at the point of the border closest to the pointer and starts travelling. Leaving fades it out.|*=Hover: no change.}",
+        "{pressPulse|true=Press: two lights leave the closest point of the border in opposite directions, fade as they go and meet on the far side, while the border flashes faintly. From the keyboard they start at the star.|*=}",
+        "{sparkle|true=Sparkle: a small twinkling four-pointed glint sits on the star, and it sheds fine dust that drifts off and fades.|*=}",
+        pressState,
+        "Size, padding, background and label don't change.",
+      ],
+      timing: [
+        "Orbit: {orbit}ms per trip, at a constant speed along the outline, corners included.",
+        "{hover|lap=Lap: {lap}ms, cubic ease-in-out.|brighten=Brighten: eases in with a 180ms time constant and out with 400ms.|reveal=Reveal: eases in with a 160ms time constant and out with 400ms.|*=}",
+        "{pressPulse|true=Pulse: 650ms in all; the lights reach the far side after 500ms, quadratic ease-out.|*=}",
+        pressTiming,
+      ],
+      interruption:
+        "Everything is added to the star's current position and brightness, so nothing restarts or jumps. Hovering again during a lap doesn't start another. Several pulses can overlap.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce` the star stays in one place as a small highlight on the border. Hover brightens or reveals it, and a press only flashes the border. No press scale.",
+      rules: [
+        "Move the star along the measured length of the outline, not by angle, or it races along the long sides of a wide button.",
+        "Draw on a `<canvas>` behind the label, 48px larger than the button on each side. The button and any tight parent must not have `overflow: hidden`, or the glow is cut off.",
+        "Stop the animation frame loop while the button is off screen{hover|reveal= or the star is hidden|*=}.",
+        "Set the corner radius with `radius`, not with a class, so the path matches the button.",
+        "Use it on one key button per view.",
+        "{hover|reveal=|*=It moves for as long as it's on screen. If the site has a pause-animations control (WCAG 2.2.2), connect it, or use `hover=\"reveal\"`.}",
+      ],
+      checks: [
+        "The star stays exactly on the border and keeps an even pace around the corners.",
+        "{hover|lap=Hover: one quick lap, then back to the normal pace with no jump.|brighten=Hover: the light grows stronger, and fades back on leave.|reveal=At rest there's no star. Hover: it appears next to the pointer.|*=Hover: nothing changes.}",
+        "{pressPulse|true=Press near one end: the light starts there and runs both ways.|*=}",
+        pressCheck,
+        "The glow isn't cut off on any side.",
+        "Tab to the button: a visible focus outline{hover|none=.|*=, and the same hover effect.}",
+        "Turn on reduced motion and reload: nothing travels.",
+      ],
+    },
+    controls: [
+      { type: "color", name: "color", label: "Button color", default: "#18181B" },
+      { type: "color", name: "textColor", label: "Text color", default: "#FAFAFA" },
+      { type: "color", name: "borderColor", label: "Border color", default: "#36363B" },
+      { type: "color", name: "starColor", label: "Star color", default: "#FFFFFF" },
+      { type: "color", name: "trailColor", label: "Tail color", default: "#FFFFFF" },
+      {
+        type: "select",
+        name: "hover",
+        label: "On hover",
+        default: "lap",
+        options: [
+          { label: "Quick lap", value: "lap" },
+          { label: "Brighten", value: "brighten" },
+          { label: "Reveal the star", value: "reveal" },
+          { label: "Nothing", value: "none" },
+        ],
+        motion: true,
+      },
+      { type: "number", name: "orbit", label: "Orbit", default: 4000, min: 1000, max: 12000, step: 250, unit: "ms" },
+      { type: "number", name: "lap", label: "Hover lap", default: 900, min: 300, max: 2000, step: 50, unit: "ms" },
+      {
+        type: "select",
+        name: "direction",
+        label: "Direction",
+        default: "clockwise",
+        options: [
+          { label: "Clockwise", value: "clockwise" },
+          { label: "Counterclockwise", value: "counterclockwise" },
+        ],
+        motion: true,
+      },
+      { type: "number", name: "stars", label: "Stars", default: 1, min: 1, max: 6, step: 1, motion: false },
+      { type: "number", name: "trail", label: "Tail length", default: 0.3, min: 0, max: 0.6, step: 0.05, motion: false },
+      { type: "number", name: "thickness", label: "Border thickness", default: 1, min: 0.5, max: 4, step: 0.5, unit: "px", motion: false },
+      { type: "number", name: "radius", label: "Corner radius", default: 12, min: 0, max: 40, step: 1, unit: "px", motion: false },
+      { type: "number", name: "glow", label: "Glow", default: 0.6, min: 0, max: 1, step: 0.05, motion: false },
+      { type: "boolean", name: "sparkle", label: "Sparkle and dust", default: false },
+      { type: "boolean", name: "pressPulse", label: "Pulse on press", default: true },
+      { type: "number", name: "pressScale", label: "Press scale", default: 0.97, min: 0.8, max: 1, step: 0.01 },
+      ...pressTimingControls,
+    ],
+    promptNotes: [
+      "With an `href` it renders an <a>; without one it renders a <button type=\"button\">, for actions on the page. Pass `onClick` and other props as usual.",
+      "Colours can be any CSS colour, including variables such as `var(--brand)`. They're read when the component mounts.",
+      "On a light button, use a dark `starColor`: white light can't be seen on white. The glow adjusts itself to the button's brightness.",
+      "It is a Client Component (\"use client\") with no dependencies; it can be rendered from a Server Component page.",
     ],
   },
   {
@@ -1503,11 +1812,12 @@ export const registry: RegistryEntry[] = [
     added: "2026-11-17",
     title: "Blur highlight",
     description:
-      "A paragraph comes into focus from a blur as it scrolls into view, then a marker highlight sweeps across each key phrase, used on React Bits Pro",
+      "A paragraph comes into focus from a blur as it scrolls into view, then a marker highlight sweeps across each key phrase, recreated by looking at Blur Highlight in React Bits Pro",
     category: "animations",
     group: "text-effects",
     level: "atom",
     source: "https://pro.reactbits.dev/docs/components/blur-highlight",
+    recreatedFrom: "React Bits Pro",
     componentName: "BlurHighlight",
     files: [
       {
@@ -1766,6 +2076,95 @@ export const registry: RegistryEntry[] = [
   },
 
   {
+    slug: "scroll-velocity",
+    added: "2026-12-28",
+    title: "Scroll velocity",
+    description:
+      "Rows of big text running in opposite directions, faster the faster the page scrolls and backwards when it scrolls up, that can be grabbed and thrown, based on Scroll Velocity from React Bits",
+    category: "animations",
+    group: "text-effects",
+    level: "atom",
+    source: "https://reactbits.dev/text-animations/scroll-velocity",
+    componentName: "ScrollVelocity",
+    motionNote:
+      "Speed-driven: the rows move at a px/s that follows the scrolling, so there's no duration or easing curve.",
+    files: [
+      {
+        name: "scroll-velocity.tsx",
+        path: "src/registry/animations/text-effects/scroll-velocity.tsx",
+      },
+    ],
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "The page's own momentum shows up in the type. At rest the rows drift past each other; scroll and they surge, scroll back and they reverse, then settle. It should feel physically connected to the scroll, with no lag and no jolt.",
+      trigger:
+        "It runs whenever it's on screen and reads the scroll speed every frame, from the page or from whichever scroll area contains it. Off screen the loop stops.",
+      states: [
+        "Rows: each row's text repeats until it covers the strip plus one spare. The first row moves right, the next left, and so on.",
+        "At rest: {speed}px/s.",
+        "Scrolling: speed = {speed} × (1 + scroll speed ÷ 1000 × {boost}), with the scroll speed in px/s and capped at 3000.",
+        "Direction: scrolling down runs the rows their normal way, scrolling up reverses all of them. They keep the last direction after the scrolling stops.",
+        "{lean|0=|*=Lean: the rows skew up to {lean}° into their movement as they speed up, and stand up again as they slow down.}",
+        "{stretch|0=|*=Stretch: the rows scale vertically by up to {stretch} (1 + {stretch} at full speed).}",
+        "{draggable|true=Drag: a grabbed row follows the pointer 1:1 while the others keep going. Let go while moving and it glides on in that direction, then returns to its normal speed.|*=}",
+        "{pauseOnHover|true=Hover: the rows glide to a stop under a mouse or pen.|*=}",
+        "{outlineAlternate|true=Every other row is drawn as outlined letters.|*=}",
+        "{fade|0=|*=Edges: a `mask-image` fades the strip out over the first and last {fade}% of its width.}",
+      ],
+      timing: [
+        "Scroll speed is smoothed exponentially and covers 95% of a change in {settle}ms.",
+        "{draggable|true=A throw loses speed exponentially with a 420ms time constant, and is capped at 4000px/s.|*=}",
+        "{lean|0=|*=The lean eases with a 110ms time constant.}",
+        "All of it is computed from the frame time, so it looks the same at 60Hz and 120Hz.",
+      ],
+      interruption:
+        "Scrolling, hovering and throwing only change the speed a row is heading for, so any of them can start in the middle of another without a jump.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce` each row is a still line of text shown once, wrapping if it's long. No repeats, edge fade, dragging or movement.",
+      responsive:
+        "The number of repeats is measured again on resize. Vertical swipes still scroll the page; only sideways ones drag a row.",
+      rules: [
+        "One `requestAnimationFrame` loop for all rows, writing only `transform`. Don't set React state per frame.",
+        "Make one repeat's width, trailing gap included, exactly one loop and wrap the offset at it.",
+        "Keep `contain: inline-size` on the strip. Without it, the repeats widen a grid or flex parent, which asks for more repeats, without end.",
+        "Only the first copy of each row is read by screen readers; the others are `aria-hidden`.",
+        "Don't capture the pointer until it has moved 6px, so links inside a row still work.",
+        "Movement that lasts more than 5 seconds needs a way to pause it (WCAG 2.2.2). If the site has a pause-animations control, connect it.",
+      ],
+      checks: [
+        "Rows move in opposite directions and the loop point can't be seen, even in a very wide window.",
+        "Scroll fast: they surge and settle. Scroll up: they reverse.",
+        "{draggable|true=Drag a row and let go while moving: it glides on. Drag, hold still, let go: it doesn't fly off.|*=}",
+        "On a phone, a vertical swipe that starts on the text scrolls the page.",
+        "Turn on reduced motion and reload: still text, each row once.",
+      ],
+    },
+    controls: [
+      { type: "text", name: "rows", label: "Rows (comma-separated)", default: "Made to move, Scroll to feel it", always: true },
+      { type: "text", name: "separator", label: "Separator", default: "" },
+      { type: "number", name: "speed", label: "Speed", default: 25, min: 0, max: 400, step: 5, unit: "px/s" },
+      { type: "number", name: "boost", label: "Scroll boost", default: 5, min: 0, max: 15, step: 0.5 },
+      { type: "number", name: "settle", label: "Smoothness", default: 800, min: 50, max: 2000, step: 50, unit: "ms" },
+      { type: "number", name: "lean", label: "Lean", default: 0, min: 0, max: 30, step: 1, unit: "°" },
+      { type: "number", name: "stretch", label: "Stretch", default: 0, min: -0.5, max: 0.5, step: 0.05 },
+      { type: "boolean", name: "draggable", label: "Drag and throw", default: true },
+      { type: "boolean", name: "pauseOnHover", label: "Pause on hover", default: true },
+      { type: "boolean", name: "outlineAlternate", label: "Outline every other row", default: false },
+      { type: "number", name: "gap", label: "Gap", default: 0.15, min: 0, max: 1, step: 0.05, unit: "em" },
+      { type: "number", name: "fade", label: "Edge fade", default: 0, min: 0, max: 30, step: 1, unit: "%" },
+    ],
+    promptNotes: [
+      "`rows` takes an array of strings or nodes, or one comma-separated string. Use the array when a row contains a comma.",
+      "Font, size, weight and colour come from `className` on the strip, which is a full-width `div`. If the text is a real heading, put it in the page as one; these rows are decoration.",
+      "For a single line at a steady pace, use Text marquee instead.",
+      "Demo type: Inter Tight 700, clamp(44px, 9% of the container, 96px), line-height 1.1, -0.02em tracking.",
+      "It is a Client Component (\"use client\") with no dependencies.",
+    ],
+  },
+
+  {
     slug: "blend-through-headline",
     title: "Blend-through headline",
     description:
@@ -1991,6 +2390,120 @@ export const registry: RegistryEntry[] = [
       "`area` decides where the pointer counts: `\"parent\"` (default) is the heading, `\"self\"` only the text, or pass a selector such as `\"section\"` so the whole hero drives it, as on Pop Site.",
       "It is a Client Component (\"use client\"). Drop it into a Server Component's markup as-is; it server-renders the split letters with the plain string for screen readers.",
       "Original typography: General Sans (Fontshare) weight 500, clamp(40px, 6.4vw, 76px), line-height 1.04, -0.035em tracking, #0A0A0B, centred with `text-wrap: balance`, on a white hero with a faint blue glow at the top. The demo uses Inter 500, the original's own fallback.",
+    ],
+  },
+  {
+    slug: "rising-ink",
+    added: "2026-12-28",
+    title: "Rising ink",
+    description:
+      "Letters near the pointer lift off the page in 3D, with solid coloured sides reaching back down to it, and jump when clicked, recreated by looking at Rising Ink in React Bits Pro",
+    category: "animations",
+    group: "text-effects",
+    level: "atom",
+    source: "https://pro.reactbits.dev/docs/components/rising-ink",
+    recreatedFrom: "React Bits Pro",
+    componentName: "RisingInk",
+    files: [
+      {
+        name: "rising-ink.tsx",
+        path: "src/registry/animations/text-effects/rising-ink.tsx",
+      },
+    ],
+    usageChildren: "Raise the standard.",
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "A flat, bold headline that turns out to be solid. Letters rise towards the pointer like blocks pushed up from below, with a slight springy overshoot, and you see their coloured sides as if looking down on them.",
+      trigger:
+        "Mouse or pen moving over {area|parent=the element around the text|self=the text itself|*=the closest `{area}`}.{intro|true= A lift also sweeps through the text once, the first time half of it is visible.|*=}{pop|0=|*= A click or tap makes the letters around it jump.}",
+      states: [
+        "Rest: flat text in the text colour, with nothing behind it.",
+        "Raised: each letter's height falls off smoothly with its distance from the pointer, up to {lift}em under it, over a radius of about {radius}em.",
+        "{view|fixed=View: every letter moves the opposite way to {angle}°, so its sides point that way (0° is right, 90° is down).|*=View: as if looking down from above the pointer. A raised letter moves away from the pointer and grows slightly, so its sides point back towards it.} Perspective strength {perspective}.",
+        "Sides: {extrusion|stack=up to {plates} separate copies of the letter between the page and its face, filled {far} and outlined {near}.|*=solid, blending from {far} at the page to {near} next to the face.}",
+        "{shadow|0=|*=Shadow: a soft dark shadow on the page under raised letters (strength {shadow}). It hardly shows on a dark background.}",
+        "{pop|0=|*=Jump: letters around a click are thrown up and fall back (strength {pop}).}",
+      ],
+      timing: [
+        "No fixed duration: every letter's height is a spring with stiffness 200 × {stiffness} and a damping ratio of {damping} (1 settles without a bounce).",
+        "The viewpoint follows the pointer with a 60ms time constant.",
+        "{intro|true=The opening sweep crosses the text from left to right in 1.3s.|*=}",
+      ],
+      interruption:
+        "The springs always carry on from where they are, so the pointer can leave, return or click at any moment. Moving over the text ends the opening sweep.",
+      reducedMotion: "Under `prefers-reduced-motion: reduce` it's plain flat text. The same without JavaScript.",
+      responsive:
+        "Heights and distances are relative to the font size, so it scales with the text. Lines break only between words. Touch gets the opening sweep and the jump on tap.",
+      rules: [
+        "Keep the letters real text and move them only with `transform`. Draw the sides on one canvas behind them, not as dozens of elements or a long `text-shadow`.",
+        "Draw frames only while a spring is moving.",
+        "Leave about 1em of free space around the text, and no `overflow: hidden` right at its edge, or the sides get cut off.",
+        "Give screen readers the plain string once and mark the letters `aria-hidden`.",
+        "Use it on one short headline in a heavy weight. The sides need thick strokes to read as solid.",
+      ],
+      checks: [
+        "Move the mouse slowly across the text: letters rise and fall in a smooth wave, and their sides line up with the letters exactly.",
+        "Move away: everything goes flat, with no colour left behind the letters.",
+        "{pop|0=|*=Click several times quickly: letters jump and still settle flat.}",
+        "When it's at rest, the Performance panel shows no frame loop running.",
+        "Turn on reduced motion and reload: plain flat text.",
+      ],
+    },
+    controls: [
+      { type: "color", name: "color", label: "Text colour", default: "#FFFFFF" },
+      { type: "color", name: "near", label: "Side, near the letter", default: "#B19EEF" },
+      { type: "color", name: "far", label: "Side, at the page", default: "#3A1DB8" },
+      { type: "color", name: "background", label: "Background", default: "#0A0A0C" },
+      {
+        type: "select",
+        name: "extrusion",
+        label: "Sides",
+        default: "solid",
+        options: [
+          { label: "Solid", value: "solid" },
+          { label: "Stack of plates", value: "stack" },
+        ],
+      },
+      { type: "number", name: "plates", label: "Plates (stack only)", default: 7, min: 1, max: 16, step: 1 },
+      { type: "number", name: "lift", label: "Lift", default: 0.5, min: 0, max: 1, step: 0.05, unit: "em", motion: true },
+      { type: "number", name: "radius", label: "Radius", default: 1.4, min: 0.4, max: 5, step: 0.1, unit: "em", motion: true },
+      {
+        type: "select",
+        name: "view",
+        label: "View",
+        default: "pointer",
+        options: [
+          { label: "From the pointer", value: "pointer" },
+          { label: "Fixed angle", value: "fixed" },
+        ],
+        motion: true,
+      },
+      { type: "number", name: "perspective", label: "Perspective", default: 1.3, min: 0.3, max: 2.5, step: 0.1, motion: true },
+      { type: "number", name: "angle", label: "Angle (fixed view only)", default: 35, min: 0, max: 360, step: 5, unit: "°", motion: true },
+      { type: "number", name: "stiffness", label: "Stiffness", default: 1, min: 0.2, max: 4, step: 0.1, motion: true },
+      { type: "number", name: "damping", label: "Damping", default: 0.5, min: 0.1, max: 1.5, step: 0.05, motion: true },
+      { type: "number", name: "pop", label: "Jump on click (0 = off)", default: 1, min: 0, max: 2, step: 0.1, motion: true },
+      { type: "number", name: "shadow", label: "Shadow", default: 0.6, min: 0, max: 1, step: 0.05 },
+      {
+        type: "select",
+        name: "area",
+        label: "Follows the pointer over",
+        default: "section",
+        options: [
+          { label: "Whole section", value: "section" },
+          { label: "Around the text", value: "parent" },
+          { label: "Text only", value: "self" },
+        ],
+        motion: true,
+      },
+      { type: "boolean", name: "intro", label: "Opening sweep", default: true, motion: true },
+    ],
+    promptNotes: [
+      "It renders an inline-block `<span>`. Put it inside the existing heading, which keeps its own font, size and alignment.",
+      "The letters use the heading's text colour: set it on the heading, not on this component.",
+      "To switch it off from your own state, pass `paused`.",
     ],
   },
   {
@@ -2246,11 +2759,12 @@ export const registry: RegistryEntry[] = [
     added: "2026-11-17",
     title: "Cipher reveal",
     description:
-      "A headline that decodes out of scrambled characters letter by letter, then re-scrambles under the pointer, from the Cipher Reveal text effect in React Bits Pro",
+      "A headline that decodes out of scrambled characters letter by letter, then re-scrambles under the pointer, recreated by looking at Cipher Reveal in React Bits Pro",
     category: "animations",
     group: "text-effects",
     level: "atom",
     source: "https://pro.reactbits.dev/docs/components/cipher-reveal",
+    recreatedFrom: "React Bits Pro",
     componentName: "CipherReveal",
     files: [
       {
@@ -2360,6 +2874,404 @@ export const registry: RegistryEntry[] = [
       "`ref` exposes `{ replay() }` (React 19 ref-as-prop). `onComplete` fires when a reveal finishes, not after a hover trail.",
       "React Bits' demo type: the page font at weight 600, `-0.03em` tracking, line-height 1.1, `clamp(2.75rem, 8vw, 6.5rem)` (`min(80px, 11vw)` in the docs preview), white, centred on a near-black stage. The demo uses Inter Tight 600.",
       "It's a Client Component (\"use client\").",
+    ],
+  },
+  {
+    slug: "decrypted-text",
+    added: "2026-12-28",
+    title: "Decrypted text",
+    description:
+      "A line of cipher characters resolves into readable text letter by letter, then scrambles again around the pointer. It can also flip like a departure board, fade in, or toggle on click, based on Decrypted Text from React Bits",
+    category: "animations",
+    group: "text-effects",
+    level: "atom",
+    source: "https://reactbits.dev/text-animations/decrypted-text",
+    componentName: "DecryptedText",
+    files: [
+      {
+        name: "decrypted-text.tsx",
+        path: "src/registry/animations/text-effects/decrypted-text.tsx",
+      },
+    ],
+    usageChildren: "Hacking into the mainframe...",
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "A line of code breaking itself: cipher characters tick over in place and settle into words. It should feel mechanical and precise, stepping rather than gliding, and the line must never shift while it happens.",
+      trigger:
+        "{trigger|view=Plays once, the first time 30% of the text is visible. It starts encrypted.|hover=Mouse or pen hover. The text is readable at rest.|click=Click, tap, Enter or Space. It starts encrypted.|*=Plays once, the first time 30% of the text is visible, starting encrypted. After that it reacts to a mouse or pen; touch is ignored.}",
+      states: [
+        "Encrypted: each letter's place shows a random character ({charset}) in {scrambleColor}, over the real letter, which stays in the layout but invisible. A character wider than the letter is squeezed with `scaleX` to fit.",
+        "Decrypting: {order|together=every letter keeps changing, then all resolve at the same moment.|right=letters resolve one at a time from the last to the first, the rest keep changing.|center=letters resolve one at a time from the middle outwards, the rest keep changing.|random=letters resolve one at a time in a shuffled order, the rest keep changing.|*=letters resolve one at a time from left to right, the rest keep changing.}",
+        "{effect|flip=Each change rolls in from 50-85° on X (`perspective(4em)`, pivot 0.4em behind the letter). The real letter lands from 90° with a small overshoot.|fade=Cipher characters sit at 15% opacity and rise to 60% over the last six steps before they resolve, then ease to full.|*=Characters swap in place with no movement. The real letter eases from {scrambleColor} to the text colour.}",
+        "Pointer (when hover is on): letters within `reach` px scramble again, always at the centre and more loosely towards the edge, and settle after the pointer moves off. With `reach` at 0 the whole line replays instead.",
+        "Encrypting (loop, or a second click with `toggle`): the same steps backwards.",
+      ],
+      timing: [
+        "Step: {step}ms. Characters change once per step{order|together=.|*=, and one letter resolves per step.}",
+        "Linger: {linger}ms, {order|together=the whole scramble before everything resolves, and |*=}how long a letter takes to settle after the pointer leaves it.",
+        "{effect|flip=Landing: 480ms, `cubic-bezier(0.34, 1.4, 0.64, 1)`.|*=Colour or opacity settle: 650ms, `cubic-bezier(0.22, 1, 0.36, 1)`.}",
+        "{loop|true=Loop: readable for {loopDelay}ms, encrypts, waits 320ms, decrypts. Paused off screen.|*=}",
+      ],
+      interruption:
+        "A click mid-run turns it round from where it is: only letters not yet in the new state change. Hovering during a full replay doesn't restart it, and leaving lets it finish.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce` the text is readable from the first paint and nothing scrambles, on any trigger. The same without JavaScript.",
+      responsive: "The same at every size. Lines break only between words, and touch gets the view and click triggers but not the pointer scramble.",
+      rules: [
+        "Keep the real letter in the layout and put the cipher on top (`position: absolute`), so nothing reflows.",
+        "Measure characters with a canvas `measureText`, cached, never by reading layout per change.",
+        "Use one `requestAnimationFrame` loop that writes to the DOM directly and stops when nothing is changing. No per-step React state.",
+        "Give screen readers the plain string once and mark the letters `aria-hidden`. The click version needs `role=\"button\"`, a tab stop and Enter / Space.",
+        "Use it on a short line. At {step}ms a letter, anything past about 40 letters keeps people waiting to read.",
+      ],
+      checks: [
+        "{trigger|hover=Load the page: the text is readable.|click=Load the page: the text is encrypted and still. Click it, then try again with Tab and Enter: it decrypts.|*=Scroll to the text: it starts encrypted, never flashing readable first, then resolves.}",
+        "Watch the line's ends while it plays: nothing shifts. On a narrow screen no word breaks in the middle.",
+        "{trigger|view=|click=|*=Move the mouse along the text: letters near it scramble and settle behind it, always ending readable.}",
+        "When it's finished, the Performance panel shows no frame loop running.",
+        "Turn on reduced motion and reload: plain readable text.",
+      ],
+    },
+    controls: [
+      {
+        type: "select",
+        name: "effect",
+        label: "Effect",
+        default: "scramble",
+        options: [
+          { label: "Scramble", value: "scramble" },
+          { label: "Flip", value: "flip" },
+          { label: "Fade", value: "fade" },
+        ],
+        motion: true,
+      },
+      {
+        type: "select",
+        name: "trigger",
+        label: "Plays on",
+        default: "view-hover",
+        options: [
+          { label: "Into view, then hover", value: "view-hover" },
+          { label: "Into view", value: "view" },
+          { label: "Hover", value: "hover" },
+          { label: "Click", value: "click" },
+        ],
+        motion: true,
+      },
+      {
+        type: "select",
+        name: "order",
+        label: "Order",
+        default: "left",
+        options: [
+          { label: "Left to right", value: "left" },
+          { label: "Right to left", value: "right" },
+          { label: "Centre out", value: "center" },
+          { label: "Random", value: "random" },
+          { label: "All together", value: "together" },
+        ],
+        motion: true,
+      },
+      { type: "number", name: "step", label: "Step", default: 60, min: 20, max: 200, step: 5, unit: "ms", motion: true },
+      { type: "number", name: "linger", label: "Linger", default: 600, min: 100, max: 2000, step: 50, unit: "ms", motion: true },
+      { type: "number", name: "reach", label: "Hover reach (0 = whole line)", default: 100, min: 0, max: 240, step: 10, unit: "px", motion: true },
+      { type: "boolean", name: "toggle", label: "Click again to encrypt", default: false, motion: true },
+      { type: "boolean", name: "loop", label: "Loop", default: false, motion: true },
+      { type: "number", name: "loopDelay", label: "Loop hold", default: 2000, min: 400, max: 6000, step: 100, unit: "ms", motion: true, dependsOn: "loop" },
+      { type: "color", name: "scrambleColor", label: "Scramble colour", default: "#FFFFFF" },
+      {
+        type: "select",
+        name: "charset",
+        label: "Characters",
+        default: "letters",
+        options: [
+          { label: "Letters", value: "letters" },
+          { label: "Hex", value: "hex" },
+          { label: "Binary", value: "binary" },
+          { label: "Blocks", value: "blocks" },
+          { label: "Symbols", value: "symbols" },
+          { label: "The text's own letters", value: "original" },
+        ],
+      },
+    ],
+    promptNotes: [
+      "Put it inside the site's own heading or paragraph: `<h2><DecryptedText>Your line</DecryptedText></h2>`. Font, size and colour come from there. `children` must be a plain string.",
+      "Leave `scrambleColor` out to scramble in the text's own colour. The demo is white on black, so its default is white.",
+      "`charset` also takes your own characters, such as `charset=\"<>/#\"`.",
+      "`toggle` only applies to `trigger=\"click\"`, and `reach` only to the hover triggers.",
+      "It is a Client Component (\"use client\"). Its CSS ships in a React 19 `<style href precedence>` tag; on React 18, move it into the global CSS.",
+      "It has no dependencies. For a headline that types in from blank, use Cipher reveal instead.",
+    ],
+  },
+  {
+    slug: "fold-text",
+    added: "2026-12-28",
+    title: "Fold text",
+    description:
+      "Letters start folded away and swing open one after another like creased paper, then fold partly back near the pointer. It can also open as blinds or flip over, based on Fold Text from React Bits",
+    category: "animations",
+    group: "text-effects",
+    level: "atom",
+    source: "https://reactbits.dev/text-animations/fold-text",
+    componentName: "FoldText",
+    files: [
+      {
+        name: "fold-text.tsx",
+        path: "src/registry/animations/text-effects/fold-text.tsx",
+      },
+    ],
+    usageChildren: "Design unfolds",
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "A headline made of paper. Each {split} is folded away on a crease and swings flat in turn, catching the light as it opens. It should feel physical: a quick start, a soft landing, and depth you can see.",
+      trigger:
+        "{trigger|hover=The text is flat at rest. A mouse or pen entering it replays the unfold; touch is ignored.|*=Unfolds once, the first time 30% of the text is visible.}{loop|true= It then folds up and opens again for as long as it's on screen.|*=}",
+      states: [
+        "{fold|flip=Folded: turned 180° around its own centre and at opacity 0. Half way it rises 0.45em towards the viewer.|blinds=Folded: split into two halves, each turned {angle}° around its own centre line and at opacity 0.|*=Folded: swung {angle}° away from the viewer on its {hinge} edge, at opacity 0.}",
+        "Open: `transform` back to 0° and opacity 1, in perspective ({depth}px).",
+        "Shading: a gradient clipped to the letter shapes, dark at the crease and slightly light at the free edge, from opacity {shade} when folded to 0 when open.",
+        "Pointer: {tilt|0=no reaction.|*=panels within {reach}px fold away by up to {tilt}°, most under the pointer with a smooth falloff, shaded to match.}",
+      ],
+      timing: [
+        "Each panel: {duration}ms, `{ease}`.{fold|blinds= The second half starts 24% of the way in.|*=}",
+        "Stagger: {stagger}ms per {split}, {from|end=from the last to the first|center=from the middle outwards|edges=from both ends inwards|random=in a shuffled order|*=from the first to the last}.",
+        "{loop|true=Loop: flat for {loopDelay}ms, folds up in the same order at 75% of the time with a gentle ease-in, waits 350ms, opens. Paused off screen.|*=}",
+        "{tilt|0=|*=Pointer: 160ms towards it, 500ms back, `cubic-bezier(0.23, 1, 0.32, 1)`.}",
+      ],
+      interruption:
+        "The pointer tilt uses the separate `rotate` property, so it adds to an unfold in progress and neither cuts the other off. Entering again mid-replay is ignored until it finishes.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce` the text is flat and readable from the first paint, with no folding and no pointer tilt. The same without JavaScript.",
+      responsive: "The same at every size. Lines break only between words. Touch gets the unfold but not the pointer tilt.",
+      rules: [
+        "Put `perspective` on a still cell and turn a leaf inside it, so the layout and the pointer distances never change.",
+        "Animate only `transform`, `rotate` and `opacity`, and remove each animation when it ends so the text goes back to normal rendering.",
+        "Give screen readers the plain string once and mark the panels `aria-hidden`.",
+        "Hide the text until the script takes over with CSS limited to `prefers-reduced-motion: no-preference` and `scripting: enabled`, so it never flashes and is never lost.",
+        "Use it on one large, heavy headline. The fold and its shading are lost on small or thin text.",
+      ],
+      checks: [
+        "{trigger|hover=Hover the text: it replays once and ends flat.|*=Scroll to the text: nothing flashes first, then each {split} swings open in order and ends flat.}",
+        "Nothing around the text shifts, and its edges end where they started.",
+        "{tilt|0=|*=Move the mouse along the text: panels near it fold away and ease flat behind it.}",
+        "Look closely at the settled text: no seam, no blur, no leftover shading.",
+        "Turn on reduced motion and reload: plain flat text.",
+      ],
+    },
+    controls: [
+      {
+        type: "select",
+        name: "fold",
+        label: "Fold",
+        default: "paper",
+        options: [
+          { label: "Paper", value: "paper" },
+          { label: "Blinds", value: "blinds" },
+          { label: "Flip", value: "flip" },
+        ],
+        motion: true,
+      },
+      {
+        type: "select",
+        name: "split",
+        label: "Folds by",
+        default: "letter",
+        options: [
+          { label: "Letter", value: "letter" },
+          { label: "Word", value: "word" },
+          { label: "Line", value: "line" },
+        ],
+        motion: true,
+      },
+      {
+        type: "select",
+        name: "hinge",
+        label: "Hinge",
+        default: "top",
+        options: [
+          { label: "Top", value: "top" },
+          { label: "Bottom", value: "bottom" },
+          { label: "Left", value: "left" },
+          { label: "Right", value: "right" },
+        ],
+        motion: true,
+      },
+      {
+        type: "select",
+        name: "from",
+        label: "Starts from",
+        default: "start",
+        options: [
+          { label: "Start", value: "start" },
+          { label: "End", value: "end" },
+          { label: "Centre", value: "center" },
+          { label: "Both edges", value: "edges" },
+          { label: "Random", value: "random" },
+        ],
+        motion: true,
+      },
+      { type: "number", name: "duration", label: "Per panel", default: 650, min: 200, max: 2500, step: 50, unit: "ms", motion: true },
+      {
+        type: "select",
+        name: "ease",
+        label: "Easing",
+        default: "cubic-bezier(0.165, 0.84, 0.44, 1)",
+        options: [
+          { label: "Quart ease-out (React Bits)", value: "cubic-bezier(0.165, 0.84, 0.44, 1)" },
+          { label: "Soft overshoot", value: "cubic-bezier(0.34, 1.3, 0.64, 1)" },
+          ...easingOptions,
+        ],
+      },
+      { type: "number", name: "stagger", label: "Between panels", default: 45, min: 0, max: 300, step: 5, unit: "ms", motion: true },
+      { type: "number", name: "angle", label: "Fold angle", default: 92, min: 20, max: 180, step: 1, unit: "°", motion: true },
+      {
+        type: "select",
+        name: "trigger",
+        label: "Plays on",
+        default: "view",
+        options: [
+          { label: "Into view", value: "view" },
+          { label: "Hover", value: "hover" },
+        ],
+        motion: true,
+      },
+      { type: "boolean", name: "loop", label: "Loop", default: false, motion: true },
+      { type: "number", name: "loopDelay", label: "Loop hold", default: 1400, min: 300, max: 6000, step: 100, unit: "ms", motion: true, dependsOn: "loop" },
+      { type: "number", name: "tilt", label: "Pointer tilt (0 = off)", default: 45, min: 0, max: 90, step: 1, unit: "°", motion: true },
+      { type: "number", name: "reach", label: "Pointer reach", default: 140, min: 40, max: 400, step: 10, unit: "px", motion: true, dependsOn: "tilt", dependsFrom: 1 },
+      { type: "number", name: "depth", label: "Camera distance", default: 700, min: 150, max: 1600, step: 10, unit: "px", motion: false },
+      { type: "number", name: "shade", label: "Crease shading", default: 0.55, min: 0, max: 1, step: 0.05, motion: false },
+    ],
+    promptNotes: [
+      "Put it inside the site's own heading: `<h2><FoldText>Your headline</FoldText></h2>`. Font, size and colour come from there. `children` must be a plain string; `\\n` starts a new line.",
+      "`angle` has no effect on `fold=\"flip\"`, which always turns 180°.",
+      "Good starting points: blinds with `from=\"center\"`, `duration={1100}`, `depth={500}`, `shade={0.8}`; flip with `hinge=\"left\"`, `duration={1150}`, `stagger={60}` and the soft overshoot; words with `hinge=\"right\"`, `from=\"end\"`, `duration={950}`, `stagger={140}`, `depth={420}`.",
+      "Demo type: Inter 700 at up to 80px, line-height 0.95, -0.04em tracking. The original uses weight 800.",
+      "It is a Client Component (\"use client\") with no dependencies. Its CSS ships in a React 19 `<style href precedence>` tag; on React 18, move it into the global CSS.",
+    ],
+  },
+  {
+    slug: "masked-heading",
+    added: "2026-12-28",
+    title: "Masked heading",
+    description:
+      "A photo or video seen through the letters of a headline, drifting slowly and sliding with the pointer, with the letters growing in one by one, based on Masked Heading from React Bits",
+    category: "animations",
+    group: "text-effects",
+    level: "atom",
+    source: "https://reactbits.dev/text-animations/masked-heading",
+    componentName: "MaskedHeading",
+    files: [
+      {
+        name: "masked-heading.tsx",
+        path: "src/registry/animations/text-effects/masked-heading.tsx",
+      },
+    ],
+    usageChildren: "Designed in the details",
+    usageProps: ['src="/your-picture.jpg"'],
+    assets: [
+      {
+        prop: "src",
+        label: "Headline picture or video",
+        fit: "Fills the headline's box and a little beyond (object-cover), seen only through the letters",
+        placeholder: "1600x900",
+        notes:
+          "Pick something with texture and even brightness: every part of it has to contrast with the section's background, or some letters disappear. For video, set `media=\"video\"` and use a short silent MP4 under about 3MB, with a `poster` image.",
+      },
+    ],
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "The headline is a window. A picture moves slowly behind it and the letters stay still, so the type feels cut out of the page. The entrance is confident and quick to read; what follows is slow enough to be felt more than noticed.",
+      trigger:
+        "{reveal|none=No entrance: the filled letters are there from the start.|*=The entrance plays on `{trigger}`: `view` is once, the first time 30% of the text is visible; `hover` starts filled and replays when a mouse or pen enters.} The picture moves the whole time it's on screen.",
+      states: [
+        "{reveal|scale=Entrance: each letter's cut-out grows from 0 to full size around its own centre, rising 0.1em.|rise=Entrance: each word's cut-out rises one line height into place, hidden below the bottom edge of its own line until it gets there.|blur=Entrance: the line goes from a 0.3em blur at opacity 0 to sharp, while the letters draw in from 20% wider apart.|wipe=Entrance: the line is uncovered from left to right.|fade=Entrance: opacity 0 → 1 while the line scales from 1.08 to 1.|*=Entrance: none.}",
+        "Only the cut-outs move in the entrance. The picture behind them doesn't travel with the letters.",
+        "Drift: the picture wanders ±{drift}px sideways and 60% of that up and down.",
+        "Pointer: the picture slides up to {parallax}px away from the pointer{hoverZoom|1=.|*= and grows to {hoverZoom}×.}",
+        "{spotlight|0=|*=Spotlight: the picture is grey and 55% darker, except for a soft pool of {spotlight}px radius that follows the pointer and wanders slowly without one.}",
+        "{outline|0=|*=Outline: a {outline}px line around every letter, there before the entrance, so the picture fills it in.}",
+      ],
+      timing: [
+        "{reveal|none=|scale=Entrance: {duration}ms per letter, `{ease}`, one letter every third of {stagger}ms.|rise=Entrance: {duration}ms per word, `{ease}`, one word every {stagger}ms.|*=Entrance: {duration}ms, `{ease}`.}",
+        "Drift: 15s across and 18.5s up and down, `ease-in-out`, back and forth, so the path doesn't visibly repeat. Paused off screen.",
+        "Pointer: 600ms, `cubic-bezier(0.23, 1, 0.32, 1)`, both ways.{hoverZoom|1=|*= Zoom: 900ms, same curve.}",
+      ],
+      interruption:
+        "The pointer slide is a CSS transition, so it turns round from wherever it is. Entering again while the entrance is playing is ignored.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce` the letters show the picture straight away and nothing moves. A video stays on its poster. Without JavaScript it's plain text in the heading's colour.",
+      responsive:
+        "It takes the heading's own font size and wraps like normal text; the cut-outs are measured again on every resize. Touch gets the entrance and the drift, not the pointer slide.",
+      rules: [
+        "Keep the real text in place with `-webkit-text-fill-color: transparent`, so it can be selected, indexed and read aloud. Everything on top is `aria-hidden`.",
+        "Cut the letters with an SVG `clipPath` of one `<text>` per letter, placed where `Range.getBoundingClientRect()` says the browser put it, and measured again when fonts load.",
+        "Make the picture larger than the text by the drift plus the parallax on each side, so its edge never shows.",
+        "Fill the letters with the text colour behind the picture, so the headline is readable while it loads or if it fails.",
+        "Use a heavy weight (700 or more) at 48px and up. In thin or small letters there's no picture to see.",
+        "Check contrast at the lightest and darkest parts of the picture, across its whole drift.",
+      ],
+      checks: [
+        "The letters line up exactly with the real text: select the headline and the highlight matches.",
+        "{reveal|none=|*=Scroll to it: the entrance plays once and no plain text flashes first.}",
+        "Move the pointer to each corner: no letter ever shows an empty edge.",
+        "Narrow the window until it wraps: the picture follows the letters to their new lines.",
+        "Block the image: the headline is still readable in the text colour.",
+        "Turn on reduced motion and reload: a still picture, with no entrance.",
+      ],
+    },
+    controls: [
+      {
+        type: "select",
+        name: "reveal",
+        label: "Entrance",
+        default: "scale",
+        options: [
+          { label: "Scale (letters)", value: "scale" },
+          { label: "Rise (words)", value: "rise" },
+          { label: "Blur", value: "blur" },
+          { label: "Wipe", value: "wipe" },
+          { label: "Fade", value: "fade" },
+          { label: "None", value: "none" },
+        ],
+        motion: true,
+      },
+      {
+        type: "select",
+        name: "trigger",
+        label: "Plays on",
+        default: "view",
+        options: [
+          { label: "Into view", value: "view" },
+          { label: "Hover", value: "hover" },
+        ],
+        motion: true,
+      },
+      { type: "number", name: "duration", label: "Duration", default: 1100, min: 200, max: 3000, step: 50, unit: "ms", motion: true },
+      { type: "select", name: "ease", label: "Easing", default: easings.expo, options: easingOptions },
+      { type: "number", name: "stagger", label: "Between words", default: 90, min: 0, max: 400, step: 10, unit: "ms", motion: true },
+      { type: "number", name: "drift", label: "Drift", default: 18, min: 0, max: 60, step: 1, unit: "px", motion: true },
+      { type: "number", name: "parallax", label: "Pointer slide", default: 26, min: 0, max: 80, step: 1, unit: "px", motion: true },
+      { type: "number", name: "hoverZoom", label: "Hover zoom", default: 1, min: 1, max: 1.3, step: 0.01, motion: true },
+      { type: "number", name: "spotlight", label: "Spotlight (0 = off)", default: 0, min: 0, max: 400, step: 10, unit: "px", motion: false },
+      { type: "number", name: "outline", label: "Outline (0 = off)", default: 0, min: 0, max: 4, step: 0.5, unit: "px", motion: false },
+      { type: "number", name: "brightness", label: "Brightness", default: 1, min: 0.4, max: 2, step: 0.05, motion: false },
+      { type: "number", name: "saturation", label: "Saturation", default: 1, min: 0, max: 2, step: 0.05, motion: false },
+      { type: "number", name: "tintStrength", label: "Tint (0 = off)", default: 0, min: 0, max: 1, step: 0.05, motion: false },
+      { type: "color", name: "tint", label: "Tint colour", default: "#FF5A36", dependsOn: "tintStrength", dependsFrom: 0.05 },
+    ],
+    promptNotes: [
+      "Put it inside the site's own heading: `<h1><MaskedHeading src=\"…\">Your headline</MaskedHeading></h1>`. Font, size and alignment come from there. `children` must be a plain string.",
+      "The picture is decorative, so it has no alt text; the words carry the meaning.",
+      "In Next.js the plain `<img>` can stay: import the file or point `src` at an already sized version. If it's the main hero visual, preload it.",
+      "Demo type: Inter Tight 700, about 11% of the container's width, line-height 1.06, -0.03em tracking.",
+      "It is a Client Component (\"use client\") with no dependencies. Its CSS ships in a React 19 `<style href precedence>` tag; on React 18, move it into the global CSS.",
     ],
   },
   {
@@ -4307,6 +5219,115 @@ export const registry: RegistryEntry[] = [
     ],
   },
   {
+    slug: "scroll-mask",
+    added: "2026-12-28",
+    title: "Scroll mask",
+    description:
+      "A pinned photo revealed through a growing opening as you scroll: a soft circle, a wipe, a curtain, slats, a grid or the letters of a word, recreated by looking at Scroll Mask in React Bits Pro",
+    category: "animations",
+    group: "pin-scrollers",
+    level: "section",
+    source: "https://pro.reactbits.dev/docs/components/scroll-mask",
+    recreatedFrom: "React Bits Pro",
+    componentName: "ScrollMask",
+    files: [
+      {
+        name: "scroll-mask.tsx",
+        path: "src/registry/animations/pin-scrollers/scroll-mask.tsx",
+      },
+    ],
+    motionNote:
+      "Scroll-linked: the opening grows with the scroll position, so it has no duration or easing. Scroll length sets how much scroll it takes, and Smoothing how softly it follows.",
+    usageProps: ["src=\"/photo.webp\"", "alt=\"…\""],
+    themeToggle: false,
+    fullBleed: true,
+    motion: {
+      intent:
+        "A photo waits behind a small opening. Scrolling opens it until the whole picture is there, and its heading arrives last. It should feel held by the scroll: steady and reversible.",
+      trigger:
+        "Scroll position. It starts when the section's top reaches {stickyTop}px from the top of the viewport and the stage pins there.",
+      states: [
+        "Stage: `position: sticky`, as tall as the viewport minus {stickyTop}px, pinned for {scrollLength} viewport heights while the photo opens, then {holdLength} more fully open.",
+        "{variant|iris=Opening: a circle around {originX}% {originY}%, from {initial} of its full size to past the farthest corner.|wipe=Opening: an edge sweeping across at {angle}°, from {initial} of the way to fully past.|curtain=Opening: two edges parting from the vertical centre line, from {initial} open to fully open.|slats=Opening: {columns} vertical slats, each widening from its own middle. Those nearest {originX}% across lead, the farthest lag (stagger {stagger}). They start at {initial}.|grid=Opening: a grid {columns} cells wide, each cell growing from its own middle. Those nearest {originX}% {originY}% lead, the farthest lag (stagger {stagger}). They start at {initial}.|type=Opening: the photo shows only through the letters of “{word}”, which zoom towards the viewer until one stroke covers the whole frame.}",
+        "{variant|iris=The edge is soft: {feather}% of the sweep.|wipe=The edge is soft: {feather}% of the sweep.|curtain=The edges are soft: {feather}% of the sweep.|*=}",
+        "Photo: scale {zoom} → 1, in a frame with {radius}px corners.",
+        "{revealContent|true=Content over the photo: opacity 0 → 1 between 55% and 90% of the opening.|*=Content over the photo is always visible.}",
+      ],
+      timing: [
+        "Everything is linear against scroll progress, with no easing curve.{variant|type= The letters grow by a constant ratio, so the zoom looks even.|*=}",
+        "Each frame the shown progress moves {smoothing} of the way to the scroll's (at 60fps, frame-rate independent), so wheel steps blend together.",
+      ],
+      interruption: "Scrolling back runs it in reverse from wherever it is. There's nothing to cancel.",
+      reducedMotion:
+        "Under `prefers-reduced-motion: reduce`, nothing pins or opens: it's the full photo with its content, one viewport tall.",
+      responsive:
+        "It works the same at every width. The space around the photo is {padding}px, or 5% of the section's width where that's smaller.",
+      rules: [
+        "Keep the photo at its final size and reveal it with a mask or clip-path. Don't animate width and height: that forces layout on every frame.",
+        "Write progress straight to CSS variables in one requestAnimationFrame loop that stops when it settles; React shouldn't re-render on scroll.",
+        "Don't put the section inside an ancestor with `overflow: hidden`, which breaks `position: sticky`. `overflow: clip` is fine.",
+      ],
+      checks: [
+        "Before scrolling, only the opening shows part of the photo; the rest is the background colour.",
+        "Scroll: the stage pins and the photo opens fully, with no leftover edge, seam or dark corner. Then the page carries on.",
+        "Scroll back: it closes the same way.",
+        "Tab to a link inside the content while it's faded out: it becomes visible.",
+        "With reduced motion on: the full photo and its content, and no extra scroll.",
+      ],
+    },
+    controls: [
+      {
+        type: "select",
+        name: "variant",
+        label: "Shape",
+        default: "iris",
+        options: [
+          { label: "Iris (soft circle)", value: "iris" },
+          { label: "Wipe", value: "wipe" },
+          { label: "Curtain", value: "curtain" },
+          { label: "Slats", value: "slats" },
+          { label: "Grid", value: "grid" },
+          { label: "Type (letters)", value: "type" },
+        ],
+        motion: true,
+        always: true,
+      },
+      { type: "number", name: "scrollLength", label: "Scroll length", default: 1.4, min: 0.5, max: 4, step: 0.1, unit: "× vh", motion: true },
+      { type: "number", name: "holdLength", label: "Hold when open", default: 0.3, min: 0, max: 2, step: 0.1, unit: "× vh", motion: true },
+      { type: "number", name: "smoothing", label: "Smoothing", default: 0.14, min: 0.03, max: 1, step: 0.01, motion: true },
+      { type: "number", name: "initial", label: "Initial opening", default: 0.32, min: 0, max: 0.9, step: 0.01, motion: true },
+      { type: "number", name: "feather", label: "Edge softness (iris, wipe, curtain)", default: 14, min: 0, max: 60, step: 1, unit: "%", motion: true },
+      { type: "number", name: "originX", label: "Origin across (iris, slats, grid)", default: 50, min: 0, max: 100, step: 1, unit: "%", motion: true },
+      { type: "number", name: "originY", label: "Origin down (iris, grid)", default: 50, min: 0, max: 100, step: 1, unit: "%", motion: true },
+      { type: "number", name: "angle", label: "Direction (wipe)", default: 108, min: 0, max: 360, step: 1, unit: "°", motion: true },
+      { type: "number", name: "columns", label: "Columns (slats, grid)", default: 9, min: 2, max: 24, step: 1, motion: true },
+      { type: "number", name: "stagger", label: "Stagger (slats, grid)", default: 0.55, min: 0, max: 2, step: 0.05, motion: true },
+      { type: "text", name: "word", label: "Word (type)", default: "SCROLL" },
+      { type: "number", name: "zoom", label: "Photo zoom at start", default: 1.14, min: 1, max: 2, step: 0.01, unit: "×", motion: true },
+      { type: "boolean", name: "revealContent", label: "Fade the content in", default: true, motion: true },
+      { type: "number", name: "overlay", label: "Dark overlay", default: 0.12, min: 0, max: 0.8, step: 0.02 },
+      { type: "number", name: "radius", label: "Corner radius", default: 18, min: 0, max: 80, step: 1, unit: "px" },
+      { type: "number", name: "padding", label: "Space around", default: 32, min: 0, max: 120, step: 2, unit: "px" },
+      { type: "number", name: "stickyTop", label: "Sticky top", default: 0, min: 0, max: 160, step: 4, unit: "px" },
+      { type: "color", name: "background", label: "Background", default: "#0A0A0A" },
+    ],
+    assets: [
+      {
+        prop: "src",
+        label: "Photo",
+        fit: "Fills the viewport minus the space around it (object-cover)",
+        placeholder: "2400x1500",
+        notes: "Put something worth seeing where it opens. Behind the content it should be calm and dark enough for white text; raise `overlay` if not. WebP or AVIF.",
+      },
+    ],
+    promptNotes: [
+      "`children` is centred over the photo in white, e.g. an <h2>. It stays in the page for screen readers and search engines while faded out.",
+      "With `variant=\"type\"` the word uses the site's font at weight 900 (`font-black`), so load that weight. Short words in a heavy font show more of the photo.",
+      "`stickyTop` should be the fixed header's height.",
+      "It is a Client Component (\"use client\").",
+    ],
+  },
+  {
     slug: "showreel-expand",
     added: "2026-12-16",
     title: "Showreel expand",
@@ -5275,6 +6296,475 @@ export const registry: RegistryEntry[] = [
     ],
   },
   {
+    ...pageTransition,
+    slug: "curtain-reveal",
+    title: "Full-screen curtain reveal",
+    description:
+      "A page transition: a solid panel slides in from one edge and covers the screen, the page changes behind it, then the panel slides away to uncover the new page",
+    componentName: "CurtainTransition",
+    files: pageTransitionFiles("cover", "curtain-transition.tsx"),
+    motion: {
+      intent:
+        "Moving between pages feels like one continuous action: a solid curtain covers the old page, the change happens out of sight, and the same curtain uncovers the new page.",
+      trigger: pageTransitionTrigger,
+      states: [
+        "Curtain: one fixed panel the size of the viewport, above everything, in the curtain colour.",
+        "Cover: it slides from just outside the {from} edge until it fills the viewport. The old page doesn't move.",
+        coverTransition.change,
+        "{exit|through=Reveal: it carries on in the same direction and leaves by the opposite edge.|back=Reveal: it goes back out through the edge it came from.}",
+      ],
+      timing: [
+        "Cover: {coverDuration}ms, `{coverEase}`.",
+        "Hold: {holdDuration}ms fully covered after the new page is there.",
+        "Reveal: {revealDuration}ms, `{revealEase}`.",
+      ],
+      interruption: coverTransition.interruption,
+      reducedMotion: pageTransitionReduced,
+      responsive: "The same at every width.",
+      rules: [
+        "Animate only `transform` on the panel.",
+        ...coverTransition.rules,
+      ],
+      apply: pageTransitionApply("CurtainTransition"),
+      checks: coverTransition.checks,
+    },
+    controls: [
+      {
+        type: "select",
+        name: "from",
+        label: "Comes in from",
+        default: "bottom",
+        options: [
+          { label: "Bottom", value: "bottom" },
+          { label: "Top", value: "top" },
+          { label: "Left", value: "left" },
+          { label: "Right", value: "right" },
+        ],
+        motion: true,
+        always: true,
+      },
+      {
+        type: "select",
+        name: "exit",
+        label: "Leaves",
+        default: "through",
+        options: [
+          { label: "By the opposite edge", value: "through" },
+          { label: "The way it came", value: "back" },
+        ],
+        motion: true,
+      },
+      ...coverTimingControls(600, 700, true),
+      { type: "color", name: "color", label: "Curtain", default: "#D9F26B" },
+    ],
+    promptNotes: [...pageTransitionNotes("CurtainTransition"), ...coverTransition.notes, "`mark` puts something in the middle of the curtain, e.g. `mark={<Logo />}`. It's optional and decorative."],
+  },
+  {
+    ...pageTransition,
+    slug: "split-curtain",
+    title: "Split curtain reveal",
+    description:
+      "A page transition: several panels close over the old page from opposite sides, then part one after another to uncover the new page in sections",
+    componentName: "SplitCurtainTransition",
+    files: pageTransitionFiles("cover", "split-curtain-transition.tsx"),
+    motion: {
+      intent:
+        "Like stage curtains made of several panels: they close from opposite sides, the page changes behind them, and they part in turn so the new page appears in sections.",
+      trigger: pageTransitionTrigger,
+      states: [
+        "Panels: {panels} solid {layout}, side by side with no gap, together covering the viewport.",
+        "{motion|meet=Cover: the two halves come in from opposite edges and meet in the middle, inner panels first.|alternate=Cover: neighbouring panels come in from opposite edges, one after another.}",
+        coverTransition.change,
+        "{motion|meet=Reveal: the halves part again, outer panels first, so gaps open between them.|alternate=Reveal: each panel carries on and leaves by the opposite edge, in the same order.}",
+      ],
+      timing: [
+        "Cover: {coverDuration}ms per panel, `{coverEase}`, each {stagger}ms after the one before.",
+        "Hold: {holdDuration}ms fully covered after the new page is there.",
+        "Reveal: {revealDuration}ms per panel, `{revealEase}`, with the same {stagger}ms stagger.",
+      ],
+      interruption: coverTransition.interruption,
+      reducedMotion: pageTransitionReduced,
+      responsive: "The same at every width.",
+      rules: [
+        "Animate only `transform` on the panels, and overlap neighbours by a pixel so no hairline shows between them.",
+        ...coverTransition.rules,
+      ],
+      apply: pageTransitionApply("SplitCurtainTransition"),
+      checks: coverTransition.checks,
+    },
+    controls: [
+      {
+        type: "select",
+        name: "motion",
+        label: "Movement",
+        default: "meet",
+        options: [
+          { label: "Halves meet and part", value: "meet" },
+          { label: "Neighbours alternate", value: "alternate" },
+        ],
+        motion: true,
+        always: true,
+      },
+      {
+        type: "select",
+        name: "layout",
+        label: "Panels are",
+        default: "columns",
+        options: [
+          { label: "Columns", value: "columns" },
+          { label: "Rows", value: "rows" },
+        ],
+        motion: true,
+      },
+      { type: "number", name: "panels", label: "Number of panels", default: 6, min: 2, max: 14, step: 1, motion: false },
+      { type: "number", name: "stagger", label: "Stagger", default: 70, min: 0, max: 250, step: 10, unit: "ms", motion: true },
+      ...coverTimingControls(600, 700, true),
+      { type: "color", name: "color", label: "Panels", default: "#D9F26B" },
+    ],
+    promptNotes: [...pageTransitionNotes("SplitCurtainTransition"), ...coverTransition.notes],
+  },
+  {
+    ...pageTransition,
+    slug: "pixel-reveal",
+    title: "Pixelated reveal",
+    description:
+      "A page transition: a grid of pixels fills in over the old page until it's covered, then clears in the same order to uncover the new page",
+    componentName: "PixelTransition",
+    files: pageTransitionFiles("cover", "pixel-transition.tsx"),
+    motion: {
+      intent:
+        "The old page is eaten up by pixels and the new one is left behind when they clear. It should feel digital and quick, not like a loading screen.",
+      trigger: pageTransitionTrigger,
+      states: [
+        "Pixels: a grid of solid squares about {pixelSize}px across, filling the viewport exactly.",
+        "{order|random=Order: scattered at random.|right=Order: a ragged edge sweeping left to right (raggedness {scatter}).|left=Order: a ragged edge sweeping right to left (raggedness {scatter}).|down=Order: a ragged edge sweeping top to bottom (raggedness {scatter}).|up=Order: a ragged edge sweeping bottom to top (raggedness {scatter}).|centre=Order: outwards from the centre, with a ragged edge (raggedness {scatter}).}",
+        "Cover: each pixel grows from its own middle, 0 → full size, until there are no gaps.",
+        coverTransition.change,
+        "Reveal: the pixels shrink away in the same order.",
+      ],
+      timing: [
+        "Cover: {coverDuration}ms from the first pixel to the last, each taking {pixelDuration}ms (cubic ease-out).",
+        "Hold: {holdDuration}ms fully covered after the new page is there.",
+        "Reveal: {revealDuration}ms in all, {pixelDuration}ms per pixel.",
+      ],
+      interruption: coverTransition.interruption,
+      reducedMotion: pageTransitionReduced,
+      responsive: "Pixels keep their size, so a phone shows fewer of them.",
+      rules: [
+        "Draw every pixel on one canvas in one requestAnimationFrame loop. Don't create an element per pixel.",
+        ...coverTransition.rules,
+      ],
+      apply: pageTransitionApply("PixelTransition"),
+      checks: coverTransition.checks,
+    },
+    controls: [
+      {
+        type: "select",
+        name: "order",
+        label: "Order",
+        default: "random",
+        options: [
+          { label: "Scattered", value: "random" },
+          { label: "Left to right", value: "right" },
+          { label: "Right to left", value: "left" },
+          { label: "Top to bottom", value: "down" },
+          { label: "Bottom to top", value: "up" },
+          { label: "From the centre", value: "centre" },
+        ],
+        motion: true,
+        always: true,
+      },
+      { type: "number", name: "scatter", label: "Raggedness (sweeps)", default: 0.35, min: 0, max: 0.9, step: 0.05, motion: true },
+      ...coverTimingControls(700, 700, false),
+      { type: "number", name: "pixelDuration", label: "Per pixel", default: 160, min: 0, max: 600, step: 20, unit: "ms", motion: true },
+      { type: "number", name: "pixelSize", label: "Pixel size", default: 56, min: 16, max: 160, step: 4, unit: "px", motion: false },
+      { type: "color", name: "color", label: "Pixels", default: "#D9F26B" },
+    ],
+    promptNotes: [...pageTransitionNotes("PixelTransition"), ...coverTransition.notes],
+  },
+  {
+    ...pageTransition,
+    slug: "slide-transition",
+    title: "Horizontal slide",
+    description:
+      "A page transition: the old page slides out of one side while the new page follows it in from the other",
+    componentName: "SlideTransition",
+    files: pageTransitionFiles("snapshot", "slide-transition.tsx"),
+    motion: {
+      intent:
+        "The pages feel like neighbouring frames on a strip: one leaves as the next arrives, joined at the edge.",
+      trigger: pageTransitionTrigger,
+      states: [
+        snapshotTransition.picture,
+        "Old page: slides {direction}, travelling {oldTravel}% of the viewport's width.",
+        "New page: slides {direction} from just outside the opposite edge into place, {gap}px behind the old page.",
+      ],
+      timing: [
+        snapshotTiming,
+      ],
+      interruption: snapshotTransition.interruption,
+      reducedMotion: pageTransitionReduced,
+      responsive: "The same at every width.",
+      rules: [
+        ...snapshotTransition.rules,
+      ],
+      apply: pageTransitionApply("SlideTransition"),
+      checks: snapshotTransition.checks,
+    },
+    controls: [
+      {
+        type: "select",
+        name: "direction",
+        label: "Pages move",
+        default: "left",
+        options: [
+          { label: "Left", value: "left" },
+          { label: "Right", value: "right" },
+        ],
+        motion: true,
+        always: true,
+      },
+      ...snapshotControls(800, easings.inOut),
+      { type: "number", name: "oldTravel", label: "Old page travels", default: 100, min: 0, max: 100, step: 5, unit: "%", motion: true },
+      { type: "number", name: "gap", label: "Gap between pages", default: 0, min: 0, max: 200, step: 4, unit: "px", motion: false },
+      snapshotBackground,
+    ],
+    promptNotes: [...pageTransitionNotes("SlideTransition"), ...snapshotTransition.notes],
+  },
+  {
+    ...pageTransition,
+    slug: "iris-transition",
+    title: "Radial iris",
+    description:
+      "A page transition: a camera aperture opens on the new page, or closes on the old one, around a point you choose",
+    componentName: "IrisTransition",
+    files: pageTransitionFiles("snapshot", "iris-transition.tsx"),
+    motion: {
+      intent:
+        "Like a camera iris: an aperture turns as it widens, and draws the eye to one point on the page.",
+      trigger: pageTransitionTrigger,
+      states: [
+        snapshotTransition.picture,
+        "Aperture: {blades|0=a circle|1=a circle|2=a circle|*=a shape with {blades} equal sides that turns {twist}° on the way}, centred {originX}% across and {originY}% down.",
+        "{mode|open=The new page is on top and shows only through the aperture, which grows from nothing until it clears every corner.|close=The old page is on top and shows only through the aperture, which shrinks from past every corner to nothing and leaves the new page.}",
+      ],
+      timing: [
+        snapshotTiming,
+      ],
+      interruption: snapshotTransition.interruption,
+      reducedMotion: pageTransitionReduced,
+      responsive: "The same at every width.",
+      rules: [
+        ...snapshotTransition.rules,
+      ],
+      apply: pageTransitionApply("IrisTransition"),
+      checks: snapshotTransition.checks,
+    },
+    controls: [
+      {
+        type: "select",
+        name: "mode",
+        label: "Aperture",
+        default: "open",
+        options: [
+          { label: "Opens on the new page", value: "open" },
+          { label: "Closes on the old page", value: "close" },
+        ],
+        motion: true,
+        always: true,
+      },
+      ...snapshotControls(1000, easings.inOut),
+      { type: "number", name: "blades", label: "Blades (0 = circle)", default: 8, min: 0, max: 12, step: 1, motion: false },
+      { type: "number", name: "twist", label: "Turn (blades)", default: 60, min: 0, max: 180, step: 5, unit: "°", motion: true },
+      { type: "number", name: "originX", label: "Centre across", default: 50, min: 0, max: 100, step: 1, unit: "%", motion: false },
+      { type: "number", name: "originY", label: "Centre down", default: 50, min: 0, max: 100, step: 1, unit: "%", motion: false },
+    ],
+    promptNotes: [...pageTransitionNotes("IrisTransition"), ...snapshotTransition.notes],
+  },
+  {
+    ...pageTransition,
+    slug: "diagonal-wipe",
+    title: "Diagonal wipe",
+    description:
+      "A page transition: a slanted edge crosses the screen, with the old page ahead of it and the new page behind",
+    componentName: "DiagonalWipeTransition",
+    files: pageTransitionFiles("snapshot", "diagonal-wipe-transition.tsx"),
+    motion: {
+      intent:
+        "One clean, slanted cut travels across the screen and turns the old page into the new one.",
+      trigger: pageTransitionTrigger,
+      states: [
+        snapshotTransition.picture,
+        "Edge: a straight line travelling at {angle}° (clockwise from the top; 90° is left to right), from just past one corner to just past the opposite one.",
+        "New page: on top, clipped to the area behind the edge. It doesn't move.",
+        "Old page: drifts {drift}px the same way as the edge.",
+      ],
+      timing: [
+        snapshotTiming,
+      ],
+      interruption: snapshotTransition.interruption,
+      reducedMotion: pageTransitionReduced,
+      responsive: "The same at every width.",
+      rules: [
+        ...snapshotTransition.rules,
+      ],
+      apply: pageTransitionApply("DiagonalWipeTransition"),
+      checks: snapshotTransition.checks,
+    },
+    controls: [
+      { type: "number", name: "angle", label: "Direction", default: 115, min: 0, max: 360, step: 5, unit: "°", motion: true },
+      ...snapshotControls(1000, easings.inOut),
+      { type: "number", name: "drift", label: "Old page drift", default: 120, min: 0, max: 400, step: 10, unit: "px", motion: true },
+    ],
+    promptNotes: [...pageTransitionNotes("DiagonalWipeTransition"), ...snapshotTransition.notes],
+  },
+  {
+    ...pageTransition,
+    slug: "cube-rotation",
+    title: "3D cube rotation",
+    description:
+      "A page transition: the two pages are neighbouring faces of a cube, which turns to bring the new one to the front",
+    componentName: "CubeTransition",
+    files: pageTransitionFiles("snapshot", "cube-transition.tsx"),
+    motion: {
+      intent:
+        "The site feels like a solid object: the page turns away and the next one is on the side.",
+      trigger: pageTransitionTrigger,
+      states: [
+        snapshotTransition.picture,
+        "Cube: as deep as the viewport is wide (or tall, when it turns up or down), seen from {perspective}px away.",
+        "Turn: 90° {direction}. The old page is the front face and turns out of view as the new page turns in from the side.",
+        "Distance: the cube moves back and forward again in one smooth arc, {pullBack}% of its depth at the middle, so its edge stays on screen.",
+        "Light: each face darkens as it turns away, down to brightness 1 − {shade}.",
+      ],
+      timing: [
+        snapshotTiming,
+      ],
+      interruption: snapshotTransition.interruption,
+      reducedMotion: pageTransitionReduced,
+      responsive: "The same at every width.",
+      rules: [
+        ...snapshotTransition.rules,
+      ],
+      apply: pageTransitionApply("CubeTransition"),
+      checks: snapshotTransition.checks,
+    },
+    controls: [
+      {
+        type: "select",
+        name: "direction",
+        label: "Turns",
+        default: "left",
+        options: [
+          { label: "Left", value: "left" },
+          { label: "Right", value: "right" },
+          { label: "Up", value: "up" },
+          { label: "Down", value: "down" },
+        ],
+        motion: true,
+        always: true,
+      },
+      ...snapshotControls(1100, easings.inOut),
+      { type: "number", name: "perspective", label: "Viewing distance", default: 1600, min: 600, max: 4000, step: 100, unit: "px", motion: true },
+      { type: "number", name: "pullBack", label: "Move back", default: 50, min: 0, max: 150, step: 5, unit: "%", motion: true },
+      { type: "number", name: "shade", label: "Shading", default: 0.5, min: 0, max: 1, step: 0.05, motion: false },
+      snapshotBackground,
+    ],
+    promptNotes: [...pageTransitionNotes("CubeTransition"), ...snapshotTransition.notes],
+  },
+  {
+    ...pageTransition,
+    slug: "crossfade-transition",
+    title: "Crossfade",
+    description:
+      "A page transition: the old page fades out as the new one fades in, with an optional blur and slow zoom",
+    componentName: "CrossfadeTransition",
+    files: pageTransitionFiles("snapshot", "crossfade-transition.tsx"),
+    motion: {
+      intent:
+        "The quietest transition: one page dissolves into the next, slightly out of focus in between, like a film cut.",
+      trigger: pageTransitionTrigger,
+      states: [
+        snapshotTransition.picture,
+        "Old page: opacity 1 → 0, blur 0 → {blur}px, scale 1 → {zoom}.",
+        "New page: opacity 0 → 1, blur {blur}px → 0, scale {zoom} → 1.",
+        "The two are added together (`mix-blend-mode: plus-lighter`), so the fade doesn't darken in the middle.",
+      ],
+      timing: [
+        snapshotTiming,
+      ],
+      interruption: snapshotTransition.interruption,
+      reducedMotion: pageTransitionReduced,
+      responsive: "The same at every width.",
+      rules: [
+        ...snapshotTransition.rules,
+      ],
+      apply: pageTransitionApply("CrossfadeTransition"),
+      checks: snapshotTransition.checks,
+    },
+    controls: [
+      ...snapshotControls(900, easings.cubicInOut),
+      { type: "number", name: "blur", label: "Blur", default: 12, min: 0, max: 40, step: 1, unit: "px", motion: true },
+      { type: "number", name: "zoom", label: "Zoom", default: 1.06, min: 1, max: 1.4, step: 0.01, unit: "×", motion: true },
+      snapshotBackground,
+    ],
+    promptNotes: [...pageTransitionNotes("CrossfadeTransition"), ...snapshotTransition.notes],
+  },
+  {
+    ...pageTransition,
+    slug: "perspective-push",
+    title: "Perspective push",
+    description:
+      "A page transition: the old page moves back into the distance while the new one comes forward past it and fills the screen",
+    componentName: "PerspectivePushTransition",
+    files: pageTransitionFiles("snapshot", "perspective-push-transition.tsx"),
+    motion: {
+      intent:
+        "The two pages change places in depth: one steps back, the other steps forward.",
+      trigger: pageTransitionTrigger,
+      states: [
+        snapshotTransition.picture,
+        "Old page: moves back {depth}px (seen from {perspective}px away), stepping {spread}% to the {direction} and turning {tilt}° at the halfway point, then behind the new page.",
+        "New page: the same path in reverse on the other side, from the back to filling the screen.",
+        "Order: the old page is in front for the first half and the new page for the second. They swap when both are equally far away.",
+        "Light: a page darkens with distance, down to brightness 1 − {shade} at the back.",
+      ],
+      timing: [
+        snapshotTiming,
+      ],
+      interruption: snapshotTransition.interruption,
+      reducedMotion: pageTransitionReduced,
+      responsive: "The same at every width.",
+      rules: [
+        ...snapshotTransition.rules,
+      ],
+      apply: pageTransitionApply("PerspectivePushTransition"),
+      checks: snapshotTransition.checks,
+    },
+    controls: [
+      {
+        type: "select",
+        name: "direction",
+        label: "Old page steps",
+        default: "left",
+        options: [
+          { label: "Left", value: "left" },
+          { label: "Right", value: "right" },
+        ],
+        motion: true,
+        always: true,
+      },
+      ...snapshotControls(1200, easings.inOut),
+      { type: "number", name: "depth", label: "Depth", default: 900, min: 200, max: 2500, step: 50, unit: "px", motion: true },
+      { type: "number", name: "spread", label: "Step aside", default: 45, min: 0, max: 100, step: 5, unit: "%", motion: true },
+      { type: "number", name: "tilt", label: "Turn", default: 18, min: 0, max: 60, step: 1, unit: "°", motion: true },
+      { type: "number", name: "perspective", label: "Viewing distance", default: 1400, min: 600, max: 4000, step: 100, unit: "px", motion: true },
+      { type: "number", name: "shade", label: "Shading", default: 0.6, min: 0, max: 1, step: 0.05, motion: false },
+      snapshotBackground,
+    ],
+    promptNotes: [...pageTransitionNotes("PerspectivePushTransition"), ...snapshotTransition.notes],
+  },
+  {
     slug: "gradient-generator",
     added: "2026-12-16",
     title: "Gradient generator",
@@ -5738,6 +7228,293 @@ export const registry: RegistryEntry[] = [
       "It's a named export: `import { PrismFlow } from \"@/components/animations/prism-flow\"`.",
       "It renders a bare `<canvas>` (aria-hidden) that fills its parent.",
       "Raw WebGL2, one fullscreen pass: a rotated frame for the stream, four-octave value-noise warp, an undulating edge, a looping five-colour spectrum, and a haze/base falloff. Use the deep colour as the section's fallback background.",
+    ],
+  },
+  {
+    slug: "chroma-waves",
+    added: "2026-12-28",
+    title: "Chroma waves",
+    description:
+      "Broad, soft waves of light with a faint colour split along their edges, magnified under the pointer like glass, a WebGL shader background recreated by looking at Chroma Waves in React Bits Pro",
+    category: "shaders",
+    group: "backgrounds",
+    level: "atom",
+    source: "https://pro.reactbits.dev/docs/components/chroma-waves",
+    recreatedFrom: "React Bits Pro",
+    componentName: "ChromaWaves",
+    motionNote: "A continuous shader loop: it has no duration or easing. Speed sets its overall pace.",
+    files: [
+      {
+        name: "chroma-waves.tsx",
+        path: "src/registry/shaders/backgrounds/chroma-waves.tsx",
+      },
+    ],
+    themeToggle: false,
+    fullBleed: true,
+    usageProps: ['className="absolute inset-0 -z-10"'],
+    motion: {
+      implementation: "required",
+      intent:
+        "A dramatic but slow full-bleed background: thick, soft waves of light roll through the dark, like light through folded glass, with a thin shimmer of colour where they fade.",
+      trigger:
+        "It starts when the section mounts and loops while the canvas is on screen (or within 100px of it). Off screen the loop idles on its last frame, and scrolling back resumes from where it stopped.{lens|0=|*= A mouse or pen over the section carries a lens with it.}",
+      states: [
+        "Waves: about {waves} to the height of the section, as rings around a point below the picture, bent by smooth noise (distortion {distortion}) and turned {angle}°.",
+        "Colour: {background} between the waves, {glowColor} on the slopes, {color} at the crest. Crest width {flatness} (0 is a pure sine, 10 a flat band).",
+        "Brightness varies along each wave, so some stretches only reach the slope colour (variation {variation}).",
+        "{chroma|0=|*=Colour split: red, green and blue read the wave at slightly different places, for warm fringes on one side and cool ones on the other (amount {chroma}).}",
+        "{lens|0=|*=Lens: within about {lensRadius}px of the pointer the waves are magnified and their colours split further (strength {lens}).}",
+        "{grain|0=|*=Film grain ({grain}) over everything.}",
+      ],
+      timing: [
+        "The waves move continuously at speed {speed}, slowly: one takes around fifteen seconds to travel its own width at speed 1.",
+        "{lens|0=|*=The lens follows the pointer with a 120ms time constant, and fades in and out with 350ms.}",
+        "Each frame advances time by at most 0.1s, so coming back to a background tab doesn't jump.",
+        "{paused|true=`paused` is on: it renders one still frame and the loop stays idle.|*=}",
+      ],
+      interruption: shader.interruption,
+      reducedMotion: shader.reducedMotion + " It doesn't react to the pointer then.",
+      responsive:
+        "Sizes are in section heights, so the waves keep their size relative to the section; only the lens is in px. It's soft, so rendering is capped at {maxPixelRatio}× device pixels without visible loss.",
+      rules: [
+        ...shader.rules,
+        "Keep the defaults (`CHROMA_WAVES_DEFAULTS`) for anything I haven't set.",
+        "The waves go from nearly white to nearly black, so no text colour reads on them everywhere. Put a gradient in the background colour between the canvas and the text, or put the text on a solid panel.",
+        "It listens for the pointer on the window, because the canvas sits behind the content. Don't add pointer handlers or `pointer-events` classes for it.",
+      ],
+      checks: [
+        "Broad waves move slowly and smoothly, with no banding in the dark parts.",
+        "Watch for a minute: the text stays readable whichever wave passes behind it.",
+        "{lens|0=|*=Move the pointer over the section, including over its text: the waves swell under it, then relax.}",
+        ...shader.checks,
+      ],
+      apply: shader.apply,
+    },
+    controls: [
+      { type: "color", name: "color", label: "Crest", default: "#F5F2FF" },
+      { type: "color", name: "glowColor", label: "Slope", default: "#8055E6" },
+      { type: "color", name: "background", label: "Background", default: "#08070C" },
+      { type: "number", name: "speed", label: "Speed", default: 1, min: 0, max: 5, step: 0.1 },
+      { type: "number", name: "waves", label: "Waves", default: 1.5, min: 0.2, max: 8, step: 0.1 },
+      { type: "number", name: "distortion", label: "Distortion", default: 1, min: 0, max: 3, step: 0.05 },
+      { type: "number", name: "chroma", label: "Colour split", default: 0.3, min: 0, max: 2, step: 0.05 },
+      { type: "number", name: "flatness", label: "Crest width", default: 1, min: 0, max: 10, step: 0.25 },
+      { type: "number", name: "variation", label: "Brightness variation", default: 0.6, min: 0, max: 1, step: 0.05 },
+      { type: "number", name: "angle", label: "Angle", default: 0, min: -180, max: 180, step: 1, unit: "°" },
+      { type: "number", name: "lens", label: "Pointer lens (0 = off)", default: 1, min: 0, max: 2, step: 0.05 },
+      { type: "number", name: "lensRadius", label: "Lens radius", default: 200, min: 40, max: 500, step: 10, unit: "px", motion: false },
+      { type: "number", name: "grain", label: "Grain", default: 0.6, min: 0, max: 2, step: 0.1 },
+      { type: "number", name: "maxPixelRatio", label: "Max pixel ratio", default: 1, min: 0.5, max: 2, step: 0.5 },
+      { type: "boolean", name: "paused", label: "Paused", default: false },
+    ],
+    promptNotes: [
+      "It's a named export: `import { ChromaWaves } from \"@/components/animations/chroma-waves\"`.",
+      "It renders a bare `<canvas>` (aria-hidden) that fills its parent.",
+      "Use `background` as the section's fallback background too. For a light section, pass a light `background` and darker wave colours.",
+      "It moves for as long as it's on screen. If the site has a pause-animations control (WCAG 2.2.2), connect it to `paused`.",
+    ],
+  },
+  {
+    slug: "gradient-ascii",
+    added: "2026-12-28",
+    title: "Gradient ASCII",
+    description:
+      "A soft glow drawn in text characters that flicker, scramble under the pointer and ripple on click, a WebGL shader background based on Gradient ASCII from React Bits",
+    category: "shaders",
+    group: "backgrounds",
+    level: "atom",
+    source: "https://reactbits.dev/backgrounds/gradient-ascii",
+    componentName: "GradientAscii",
+    motionNote: "A continuous shader loop: it has no duration or easing. Speed sets the pace of the drift and the flicker.",
+    files: [
+      {
+        name: "gradient-ascii.tsx",
+        path: "src/registry/shaders/backgrounds/gradient-ascii.tsx",
+      },
+    ],
+    themeToggle: false,
+    fullBleed: true,
+    usageProps: ['className="absolute inset-0 -z-10"'],
+    motion: {
+      implementation: "required",
+      intent:
+        "A technical but calm full-bleed background: a slow glow over a plain colour, with a grid of text characters over it that get denser where the light is brighter. The unlit area stays empty, so the copy sits there.",
+      trigger:
+        "It starts when the section mounts and loops while the canvas is on screen (or within 100px of it). Off screen the loop idles on its last frame, and scrolling back resumes from where it stopped.{intro|true= On first view the light fades in.|*=}{scramble|0=|*= Moving a mouse or pen over the section scrambles the characters under it.}{clickEffect|none=|wave= A click or tap sends out a ring of scrambled characters.|burst= A click or tap scrambles a patch around it.}",
+      states: [
+        "Light: {shape|horizon=a glow above a dark curve, brightest at the top middle|band=a strip across the middle, thin and bright in the centre and wider at the sides|rise=a wide dome glowing up from the bottom edge|ring=uneven rays around a dark disc}, at size {scale} with softness {softness}.",
+        "Colour: {background} where there's no light, then {color1} → {color2} → {color3} as it gets brighter. The gradient itself is at strength {gradient}.",
+        "Characters: a centred grid of {cellSize}px cells, {density} of them filled. The brightness of a cell picks its character from `{characters}`, faintest first. Strength {glyphs}, halo {glow}.",
+        "{flicker|0=|*=Flicker: each cell now and then swaps to a character slightly brighter or fainter (amount {flicker}).}",
+        "{scramble|0=|*=Scramble: cells within about {scramble} of the section's height from the pointer show random characters, and settle after it has passed.}",
+        "{clickEffect|none=|wave=Click: a thin ring of random characters travels outwards from the click and fades.|burst=Click: a round patch of random characters opens around the click and fades.}",
+        "{grain|0=|*=Film grain ({grain}), stronger where it's lit.}",
+      ],
+      timing: [
+        "The light drifts continuously at speed {speed}, slowly enough that you notice it only after a few seconds.",
+        "{flicker|0=|*=Each cell has its own rhythm, between 2 and 7 changes a second at speed 1.}",
+        "{intro|true=The light fades in over 2.2s, brightest part first, easing out, while the characters settle.|*=}",
+        "{scramble|0=|*=Scrambled characters change 18 times a second and settle within 0.7s.}",
+        "{clickEffect|none=|*=The click effect lasts 1.4s.}",
+        "Each frame advances time by at most 0.1s, so coming back to a background tab doesn't jump.",
+        "{paused|true=`paused` is on: it renders one still frame and the loop stays idle.|*=}",
+      ],
+      interruption: shader.interruption,
+      reducedMotion: shader.reducedMotion + " It skips the intro and doesn't react to the pointer or clicks then.",
+      responsive:
+        "Characters keep their size in px at every width; the grid gains or loses cells evenly on both sides. The light scales with the section. Characters are drawn at up to {maxPixelRatio}× device pixels.",
+      rules: [
+        ...shader.rules,
+        "Keep the defaults (`GRADIENT_ASCII_DEFAULTS`) for anything I haven't set.",
+        "Place the section's text over the unlit part, not over the characters.",
+        "It listens for the pointer on the window, because the canvas sits behind the content. Don't add pointer handlers or `pointer-events` classes for it.",
+      ],
+      checks: [
+        "Characters are sharp, on an even grid, with none cut off at a cell's edge.",
+        "The section's text is over the unlit part at desktop and phone widths, and easy to read.",
+        "{scramble|0=|*=Move the pointer over the lit part: characters scramble along its path, then settle.}",
+        ...shader.checks,
+      ],
+      apply: shader.apply,
+    },
+    controls: [
+      {
+        type: "select",
+        name: "shape",
+        label: "Light shape",
+        default: "horizon",
+        options: [
+          { label: "Horizon", value: "horizon" },
+          { label: "Band", value: "band" },
+          { label: "Rise", value: "rise" },
+          { label: "Ring", value: "ring" },
+        ],
+      },
+      { type: "color", name: "background", label: "Background", default: "#08090D" },
+      { type: "color", name: "color1", label: "Faint light", default: "#2340D9" },
+      { type: "color", name: "color2", label: "Middle light", default: "#45AEF2" },
+      { type: "color", name: "color3", label: "Bright light", default: "#F1F5FF" },
+      { type: "text", name: "characters", label: "Characters (faint to bright)", default: " -+xoXOS8#@" },
+      { type: "number", name: "cellSize", label: "Character size", default: 18, min: 8, max: 48, step: 1, unit: "px", motion: false },
+      { type: "number", name: "density", label: "Density", default: 0.85, min: 0, max: 1, step: 0.05 },
+      { type: "number", name: "glyphs", label: "Character strength", default: 0.85, min: 0, max: 1, step: 0.05 },
+      { type: "number", name: "glow", label: "Character glow", default: 0.3, min: 0, max: 1, step: 0.05 },
+      { type: "number", name: "gradient", label: "Gradient strength", default: 0.85, min: 0, max: 1, step: 0.05 },
+      { type: "number", name: "softness", label: "Softness", default: 0.5, min: 0, max: 1, step: 0.05 },
+      { type: "number", name: "scale", label: "Light size", default: 1, min: 0.4, max: 2.5, step: 0.05, motion: false },
+      { type: "number", name: "speed", label: "Speed", default: 1, min: 0, max: 4, step: 0.1 },
+      { type: "number", name: "drift", label: "Drift", default: 0.5, min: 0, max: 2, step: 0.05 },
+      { type: "number", name: "flicker", label: "Flicker", default: 0.25, min: 0, max: 1, step: 0.05 },
+      { type: "number", name: "scramble", label: "Pointer scramble (0 = off)", default: 0.1, min: 0, max: 0.4, step: 0.01 },
+      {
+        type: "select",
+        name: "clickEffect",
+        label: "On click",
+        default: "wave",
+        options: [
+          { label: "Wave", value: "wave" },
+          { label: "Burst", value: "burst" },
+          { label: "None", value: "none" },
+        ],
+      },
+      { type: "boolean", name: "intro", label: "Intro", default: true },
+      { type: "number", name: "grain", label: "Grain", default: 0.4, min: 0, max: 2, step: 0.1 },
+      { type: "number", name: "maxPixelRatio", label: "Max pixel ratio", default: 2, min: 1, max: 2, step: 0.5 },
+      { type: "boolean", name: "paused", label: "Paused", default: false },
+    ],
+    promptNotes: [
+      "It's a named export: `import { GradientAscii } from \"@/components/animations/gradient-ascii\"`.",
+      "It renders a bare `<canvas>` (aria-hidden) that fills its parent.",
+      "Give the section the same colour as `background` as its fallback.",
+      "For a light section, pass a light `background` and three soft colours that get stronger. The characters turn to dark ink by themselves.",
+      "To use the site's own monospaced font, pass its CSS variable: `fontFamily=\"var(--font-geist-mono), monospace\"`.",
+      "It moves for as long as it's on screen. If the site has a pause-animations control (WCAG 2.2.2), connect it to `paused`.",
+    ],
+  },
+  {
+    slug: "iridescence",
+    added: "2026-12-28",
+    title: "Iridescence",
+    description:
+      "A sheet of liquid film whose soft folds shift colour like a soap bubble, and that the pointer can drag and twist, a WebGL shader background based on Iridescence from React Bits",
+    category: "shaders",
+    group: "backgrounds",
+    level: "atom",
+    source: "https://reactbits.dev/backgrounds/iridescence",
+    componentName: "Iridescence",
+    motionNote: "A continuous shader loop: it has no duration or easing. Speed sets its overall pace; Colour cycle sets how fast the colours travel.",
+    files: [
+      {
+        name: "iridescence.tsx",
+        path: "src/registry/shaders/backgrounds/iridescence.tsx",
+      },
+    ],
+    themeToggle: false,
+    fullBleed: true,
+    usageProps: ['className="absolute inset-0 -z-10"'],
+    motion: {
+      implementation: "required",
+      intent:
+        "A bright, full-bleed background that feels like silk or liquid film: broad folds slide over each other and their colour shifts like light on a soap bubble. It's calm enough to put dark type over, and it gives a little under the pointer.",
+      trigger:
+        "It starts when the section mounts and loops while the canvas is on screen (or within 100px of it). Off screen the loop idles on its last frame, and scrolling back resumes from where it stopped.{stir|0=|*= Moving a mouse or pen over the section drags the surface.}{swirl|true= A click or tap twists it.|*=}",
+      states: [
+        "Folds: three stacked waves that lean to one side, so each rises slowly and drops sharply (crease {crease}), each bent by the one before (bend {bend}), at size {scale} and turned {angle}°.",
+        "Colour: {color1} → {color2} → {color3} → {color4}, looped, picked by the height of the folds ({spread} repeats).",
+        "Sheen: pale light on the folds that face up (strength {sheen}).",
+        "{stir|0=|*=Stir: the surface follows the pointer's movement within a soft area about a fifth of the section's height, at strength {stir}, then relaxes.}",
+        "{swirl|true=Swirl: a click turns the surface up to about 80° around that point, fading outwards, and it unwinds.|*=}",
+        "{grain|0=|*=Film grain ({grain}) over everything.}",
+      ],
+      timing: [
+        "The folds move continuously at speed {speed}, slowly: a fold takes several seconds to cross its own width.",
+        "The colours travel through the folds at {cycle} cycles per second (at speed {speed}).",
+        "{stir|0=|*=The surface catches up with the pointer with a 120ms time constant and relaxes with 900ms.}",
+        "{swirl|true=A swirl winds up over about half a second and has unwound after about 5 seconds.|*=}",
+        "Each frame advances time by at most 0.1s, so coming back to a background tab doesn't jump.",
+        "{paused|true=`paused` is on: it renders one still frame and the loop stays idle.|*=}",
+      ],
+      interruption: shader.interruption,
+      reducedMotion: shader.reducedMotion + " It doesn't react to the pointer or clicks then.",
+      responsive:
+        "Sizes are in section heights, so the folds keep their size relative to the section at any height. It's soft, so rendering is capped at {maxPixelRatio}× device pixels without visible loss.",
+      rules: [
+        ...shader.rules,
+        "Keep the defaults (`IRIDESCENCE_DEFAULTS`) for anything I haven't set.",
+        "It listens for the pointer on the window, because the canvas sits behind the content. Don't add pointer handlers or `pointer-events` classes for it.",
+      ],
+      checks: [
+        "Broad folds with a few sharp creases move slowly and smoothly, with no flicker or banding.",
+        "Dark text over it stays readable everywhere as the colours move. If not, use lighter colours or raise `sheen`.",
+        "{stir|0=|*=Move the pointer over the section, including over its text: the surface gives, then settles.}",
+        ...shader.checks,
+      ],
+      apply: shader.apply,
+    },
+    controls: [
+      { type: "color", name: "color1", label: "Colour 1", default: "#9CC4FC" },
+      { type: "color", name: "color2", label: "Colour 2", default: "#7FE4FD" },
+      { type: "color", name: "color3", label: "Colour 3", default: "#A98BF9" },
+      { type: "color", name: "color4", label: "Colour 4", default: "#6C7CFA" },
+      { type: "number", name: "speed", label: "Speed", default: 1, min: 0, max: 4, step: 0.1 },
+      { type: "number", name: "cycle", label: "Colour cycle", default: 0.02, min: 0, max: 0.3, step: 0.01 },
+      { type: "number", name: "scale", label: "Scale", default: 1, min: 0.3, max: 3, step: 0.05, motion: false },
+      { type: "number", name: "crease", label: "Crease sharpness", default: 0.75, min: 0, max: 1, step: 0.05 },
+      { type: "number", name: "bend", label: "Bend", default: 1, min: 0, max: 2, step: 0.05 },
+      { type: "number", name: "angle", label: "Angle", default: 0, min: -180, max: 180, step: 1, unit: "°" },
+      { type: "number", name: "spread", label: "Colour repeats", default: 1, min: 0.2, max: 4, step: 0.1 },
+      { type: "number", name: "sheen", label: "Sheen", default: 0.45, min: 0, max: 1, step: 0.05 },
+      { type: "number", name: "stir", label: "Pointer stir (0 = off)", default: 0.5, min: 0, max: 1, step: 0.05 },
+      { type: "boolean", name: "swirl", label: "Swirl on click", default: true },
+      { type: "number", name: "grain", label: "Grain", default: 0, min: 0, max: 2, step: 0.1 },
+      { type: "number", name: "maxPixelRatio", label: "Max pixel ratio", default: 1, min: 0.5, max: 2, step: 0.5 },
+      { type: "boolean", name: "paused", label: "Paused", default: false },
+    ],
+    promptNotes: [
+      "It's a named export: `import { Iridescence } from \"@/components/animations/iridescence\"`.",
+      "It renders a bare `<canvas>` (aria-hidden) that fills its parent.",
+      "Use `color1` as the section's fallback background. For a dark section, pass four deep colours, lower `sheen` to about 0.1 and use light text.",
+      "It moves for as long as it's on screen. If the site has a pause-animations control (WCAG 2.2.2), connect it to `paused`.",
     ],
   },
   {

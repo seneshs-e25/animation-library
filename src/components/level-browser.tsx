@@ -22,7 +22,10 @@ export function LevelBrowser({ items }: { items: Item[] }) {
 
   return (
     <section className="mt-10">
-      <h2 className="text-sm font-medium text-muted-foreground">Components by level</h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-sm font-medium text-muted-foreground">Components by level</h2>
+        <span className="shrink-0 text-xs text-muted-foreground">{items.length} in total</span>
+      </div>
       <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Component level">
         {levels.map((level) => {
           const count = items.filter((item) => item.level === level.id).length;

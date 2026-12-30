@@ -208,6 +208,12 @@ export type RegistryEntry = {
    */
   recreated?: string;
   /**
+   * Set when the effect was recreated by looking at a component in a paid
+   * library, without its source code. Names that library; shown on the
+   * component page.
+   */
+  recreatedFrom?: string;
+  /**
    * Date the component joined the library (YYYY-MM-DD). The Introduction page
    * tags the most recent additions "New".
    */

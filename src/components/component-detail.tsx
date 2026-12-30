@@ -82,12 +82,28 @@ export function ComponentDetail({ slug, sources }: { slug: string; sources: Sour
           <p className="mt-3 text-lg text-muted-foreground">
             <Description text={entry.description} source={entry.source} />
           </p>
-          {entry.recreated && (
+          {(entry.recreated || entry.recreatedFrom) && (
             <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs font-medium text-foreground">
                 Recreated
               </span>
-              Rebuilt by studying the live site. It runs on {entry.recreated}, so there was no component source code to port.
+              {entry.recreatedFrom ? (
+                <span>
+                  Recreated by looking at the{" "}
+                  <a
+                    href={entry.source}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 transition-colors duration-150 hover:text-foreground"
+                  >
+                    one in {entry.recreatedFrom}
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                  . The code is our own, not theirs.
+                </span>
+              ) : (
+                `Rebuilt by studying the live site. It runs on ${entry.recreated}, so there was no component source code to port.`
+              )}
             </p>
           )}
         </div>
@@ -150,7 +166,7 @@ export function ComponentDetail({ slug, sources }: { slug: string; sources: Sour
               // taking a column, so the preview keeps its full width. Its content
               // scrolls inside it, so a long list of props never stretches the
               // stage. On mobile it stacks under the preview.
-              <aside className="border-t bg-card md:absolute md:inset-y-0 md:right-0 md:z-20 md:w-[300px] md:border-t-0 md:border-l md:shadow-[-16px_0_40px_rgba(0,0,0,0.35)]">
+              <aside className="border-t bg-card [view-transition-name:stage-panel] md:absolute md:inset-y-0 md:right-0 md:z-20 md:w-[300px] md:border-t-0 md:border-l md:shadow-[-16px_0_40px_rgba(0,0,0,0.35)]">
                 <div className="p-5 md:absolute md:inset-0 md:overflow-y-auto md:overscroll-contain">
                   <div className="mb-5 flex items-center justify-between">
                     <h2 className="text-sm font-medium">Props</h2>

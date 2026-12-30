@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowRightLeft,
   ChevronRight,
   GalleryHorizontal,
   Image as ImageIcon,
@@ -42,6 +43,7 @@ const groupIcons: Record<string, LucideIcon> = {
   "pin-scrollers": Pin,
   tabs: PanelTop,
   accordions: ListCollapse,
+  "page-transitions": ArrowRightLeft,
   backgrounds: Sparkles,
 };
 

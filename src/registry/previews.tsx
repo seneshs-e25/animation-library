@@ -8,6 +8,8 @@ import { ColorSnapButton } from "./interactions/button-hovers/color-snap-button"
 import { CircleRevealButton } from "./interactions/button-hovers/circle-reveal-button";
 import { OutlineSweepButton } from "./interactions/button-hovers/outline-sweep-button";
 import { SqueezeButton } from "./interactions/button-hovers/squeeze-button";
+import { OrbitGlowButton } from "./interactions/button-hovers/orbit-glow-button";
+import { StarBorderButton } from "./interactions/button-hovers/star-border-button";
 import { ZoomImageCard } from "./interactions/image-hovers/zoom-image-card";
 import { VideoHoverCard } from "./interactions/image-hovers/video-hover-card";
 import { RevealLinkCard } from "./interactions/image-hovers/reveal-link-card";
@@ -25,6 +27,17 @@ import { HorizontalScroll } from "./animations/pin-scrollers/horizontal-scroll";
 import { FocusScroll } from "./animations/pin-scrollers/focus-scroll";
 import { CollapsingStack } from "./animations/pin-scrollers/collapsing-stack";
 import { RadialCardScroll } from "./animations/pin-scrollers/radial-card-scroll";
+import { CurtainTransition, type CurtainEdge } from "./animations/page-transitions/curtain-transition";
+import { SplitCurtainTransition } from "./animations/page-transitions/split-curtain-transition";
+import { PixelTransition, type PixelOrder } from "./animations/page-transitions/pixel-transition";
+import { SlideTransition } from "./animations/page-transitions/slide-transition";
+import { IrisTransition } from "./animations/page-transitions/iris-transition";
+import { DiagonalWipeTransition } from "./animations/page-transitions/diagonal-wipe-transition";
+import { CubeTransition } from "./animations/page-transitions/cube-transition";
+import { CrossfadeTransition } from "./animations/page-transitions/crossfade-transition";
+import { PerspectivePushTransition } from "./animations/page-transitions/perspective-push-transition";
+import { DEMO_TARGET, PageTransitionDemo } from "@/components/page-transition-demo";
+import { ScrollMask, type ScrollMaskVariant } from "./animations/pin-scrollers/scroll-mask";
 import { ShowreelExpand } from "./animations/pin-scrollers/showreel-expand";
 import { ExpandingCards } from "./animations/carousels/expanding-cards";
 import { StatCounterCards } from "./animations/carousels/stat-counter-cards";
@@ -36,6 +49,11 @@ import { TestimonialSlider } from "./animations/carousels/testimonial-slider";
 import { ProductTabs, ProductPanel } from "./animations/tabs/product-tabs";
 import { ScrollTextReveal } from "./animations/scroll-triggers/scroll-text-reveal";
 import { CountUp } from "./animations/text-effects/count-up";
+import { RisingInk } from "./animations/text-effects/rising-ink";
+import { DecryptedText } from "./animations/text-effects/decrypted-text";
+import { FoldText } from "./animations/text-effects/fold-text";
+import { MaskedHeading } from "./animations/text-effects/masked-heading";
+import { ScrollVelocity } from "./animations/text-effects/scroll-velocity";
 import { SpectrumText } from "./animations/text-effects/spectrum-text";
 import { MagneticText } from "./animations/text-effects/magnetic-text";
 import { GradientSweepText } from "./animations/text-effects/gradient-sweep-text";
@@ -66,6 +84,9 @@ import { LayerCascade } from "./shaders/backgrounds/layer-cascade";
 import { RibbonWave } from "./shaders/backgrounds/ribbon-wave";
 import { PrismFlow } from "./shaders/backgrounds/prism-flow";
 import { GradientGenerator } from "@/components/gradient-generator";
+import { ChromaWaves } from "./shaders/backgrounds/chroma-waves";
+import { GradientAscii, type GradientAsciiProps } from "./shaders/backgrounds/gradient-ascii";
+import { Iridescence } from "./shaders/backgrounds/iridescence";
 import { NeonMarble } from "./shaders/backgrounds/neon-marble";
 
 /** The four "problem" cards from the Seemplicity homepage, with its live images and copy. */
@@ -1210,6 +1231,180 @@ function RisingHeadlineDemo({ values }: { values: ControlValues }) {
   );
 }
 
+/** The React Bits demo headline, white on near-black. Replay and any change play it from the start. */
+function FoldTextDemo({ values }: { values: ControlValues }) {
+  const [run, setRun] = useState(0);
+  return (
+    <div className={`${inter.className} relative flex min-h-[420px] w-full items-center justify-center self-stretch bg-[#0B0B0B] px-6 py-20 text-center text-white`}>
+      <h2 className="text-[clamp(40px,7vw,80px)] leading-[0.95] font-bold tracking-[-0.04em]">
+        <FoldText
+          key={`${run}-${Object.values(values).join()}`}
+          fold={values.fold as "paper" | "blinds" | "flip"}
+          split={values.split as "letter" | "word" | "line"}
+          hinge={values.hinge as "top" | "bottom" | "left" | "right"}
+          from={values.from as "start" | "end" | "center" | "edges" | "random"}
+          angle={values.angle as number}
+          duration={values.duration as number}
+          stagger={values.stagger as number}
+          ease={values.ease as string}
+          trigger={values.trigger as "view" | "hover"}
+          loop={values.loop as boolean}
+          loopDelay={values.loopDelay as number}
+          tilt={values.tilt as number}
+          reach={values.reach as number}
+          depth={values.depth as number}
+          shade={values.shade as number}
+        >
+          Design unfolds
+        </FoldText>
+      </h2>
+      <button
+        type="button"
+        onClick={() => setRun((n) => n + 1)}
+        className="absolute right-4 bottom-4 rounded-full border border-white/20 bg-[#0B0B0B] px-4 py-1.5 text-sm text-white/80 hover:bg-white/10"
+      >
+        Replay
+      </button>
+    </div>
+  );
+}
+
+/** The React Bits demo headline over its Unsplash photo. Replay and motion changes play it from the start. */
+function MaskedHeadingDemo({ values }: { values: ControlValues }) {
+  const [run, setRun] = useState(0);
+  return (
+    <div className={`${interTightBold.className} @container relative flex min-h-[420px] w-full items-center justify-center self-stretch overflow-hidden bg-[#0B0B0B] px-6 py-20 text-center text-white`}>
+      <h2 className="w-full text-[clamp(40px,10.5cqw,120px)] leading-[1.06] font-bold tracking-[-0.03em] text-balance">
+        <MaskedHeading
+          key={`${run}-${values.reveal}-${values.trigger}-${values.duration}-${values.stagger}-${values.ease}`}
+          src="https://images.unsplash.com/photo-1500673587002-1d2548cfba1b?q=80&w=1600&auto=format&fit=crop"
+          reveal={values.reveal as "scale" | "rise" | "blur" | "wipe" | "fade" | "none"}
+          trigger={values.trigger as "view" | "hover"}
+          duration={values.duration as number}
+          stagger={values.stagger as number}
+          ease={values.ease as string}
+          drift={values.drift as number}
+          parallax={values.parallax as number}
+          hoverZoom={values.hoverZoom as number}
+          spotlight={values.spotlight as number}
+          outline={values.outline as number}
+          brightness={values.brightness as number}
+          saturation={values.saturation as number}
+          tint={values.tint as string}
+          tintStrength={values.tintStrength as number}
+        >
+          Designed in the details
+        </MaskedHeading>
+      </h2>
+      <button
+        type="button"
+        onClick={() => setRun((n) => n + 1)}
+        className="absolute right-4 bottom-4 rounded-full border border-white/20 bg-[#0B0B0B] px-4 py-1.5 text-sm font-normal text-white/80 hover:bg-white/10"
+      >
+        Replay
+      </button>
+    </div>
+  );
+}
+
+/** The rows stay in the middle of a scroll area, so its scrolling can be felt without leaving the stage. */
+function ScrollVelocityDemo({ values }: { values: ControlValues }) {
+  return (
+    <div className={`${interTightBold.className} @container relative h-[560px] w-full self-stretch overflow-hidden bg-[#0B0B0B] text-white`}>
+      <div className="h-full overflow-y-auto overscroll-contain" tabIndex={0} role="region" aria-label="Scroll velocity preview">
+        <div className="h-[4000px]">
+          <div className="sticky top-0 flex h-[560px] items-center">
+            <ScrollVelocity
+              rows={values.rows as string}
+              separator={values.separator as string}
+              speed={values.speed as number}
+              boost={values.boost as number}
+              settle={values.settle as number}
+              lean={values.lean as number}
+              stretch={values.stretch as number}
+              draggable={values.draggable as boolean}
+              pauseOnHover={values.pauseOnHover as boolean}
+              outlineAlternate={values.outlineAlternate as boolean}
+              gap={values.gap as number}
+              fade={values.fade as number}
+              className="text-[clamp(44px,9cqw,96px)] leading-[1.1] font-bold tracking-[-0.02em]"
+            />
+          </div>
+        </div>
+      </div>
+      <p className="pointer-events-none absolute inset-x-0 bottom-5 text-center text-sm font-normal text-white/60">
+        Scroll here, up and down{values.draggable ? ", or drag a row" : ""}
+      </p>
+    </div>
+  );
+}
+
+/** White on near-black, tracking the pointer over the whole section. */
+function RisingInkDemo({ values }: { values: ControlValues }) {
+  return (
+    <section
+      className={`${interTight.className} flex min-h-[500px] w-full items-center justify-center self-stretch overflow-hidden px-6 py-24 text-center`}
+      style={{ color: values.color as string, background: values.background as string }}
+    >
+      <h2 className="max-w-[6em] text-[clamp(48px,8.5vw,108px)] leading-[1.08] font-bold tracking-[-0.045em]">
+        <RisingInk
+          near={values.near as string}
+          far={values.far as string}
+          extrusion={values.extrusion as "solid" | "stack"}
+          view={values.view as "pointer" | "fixed"}
+          area={values.area as string}
+          intro={values.intro as boolean}
+          plates={values.plates as number}
+          lift={values.lift as number}
+          radius={values.radius as number}
+          perspective={values.perspective as number}
+          angle={values.angle as number}
+          stiffness={values.stiffness as number}
+          damping={values.damping as number}
+          pop={values.pop as number}
+          shadow={values.shadow as number}
+        >
+          Raise the standard.
+        </RisingInk>
+      </h2>
+    </section>
+  );
+}
+
+/** The React Bits demo line, white on near-black. Replay and any change play it from the start. */
+function DecryptedTextDemo({ values }: { values: ControlValues }) {
+  const [run, setRun] = useState(0);
+  return (
+    <div className={`${interTight.className} relative flex min-h-[420px] w-full items-center justify-center self-stretch bg-[#0B0B0B] px-6 py-20 text-center text-white`}>
+      <p className="text-[clamp(28px,4.4vw,52px)] leading-[1.2]">
+        <DecryptedText
+          key={`${run}-${Object.values(values).join()}`}
+          effect={values.effect as "scramble" | "flip" | "fade"}
+          trigger={values.trigger as "view" | "hover" | "view-hover" | "click"}
+          order={values.order as "left" | "right" | "center" | "random" | "together"}
+          step={values.step as number}
+          linger={values.linger as number}
+          reach={values.reach as number}
+          toggle={values.toggle as boolean}
+          loop={values.loop as boolean}
+          loopDelay={values.loopDelay as number}
+          scrambleColor={values.scrambleColor as string}
+          charset={values.charset as string}
+        >
+          Hacking into the mainframe...
+        </DecryptedText>
+      </p>
+      <button
+        type="button"
+        onClick={() => setRun((n) => n + 1)}
+        className="absolute right-4 bottom-4 rounded-full border border-white/20 bg-[#0B0B0B] px-4 py-1.5 text-sm text-white/80 hover:bg-white/10"
+      >
+        Replay
+      </button>
+    </div>
+  );
+}
+
 /** React Bits' "Ideas into reality" on a near-black stage, in Inter Tight 600. Replay decodes it again. */
 function CipherRevealDemo({ values }: { values: ControlValues }) {
   const [run, setRun] = useState(0);
@@ -1793,6 +1988,60 @@ export const previews: Record<
       Get started
     </SqueezeButton>
   ),
+  "orbit-glow": ({ values }) => (
+    <OrbitGlowButton
+      className={interMedium.className}
+      color={values.color as string}
+      textColor={values.textColor as string}
+      glow1={values.glow1 as string}
+      glow2={values.glow2 as string}
+      glow3={values.glow3 as string}
+      glow4={values.glow4 as string}
+      show={values.show as "hover" | "always" | "click"}
+      burst={values.burst as number}
+      orbit={values.orbit as number}
+      spread={values.spread as number}
+      edge={values.edge as number}
+      duration={values.duration as number}
+      ease={values.ease as string}
+      exitDuration={values.exitDuration as number}
+      exitEase={values.exitEase as string}
+      pressScale={values.pressScale as number}
+      pressDuration={values.pressDuration as number}
+      pressEase={values.pressEase as string}
+    >
+      Ask anything
+    </OrbitGlowButton>
+  ),
+  "star-border": ({ values }) => (
+    <StarBorderButton
+      className={interMedium.className}
+      color={values.color as string}
+      textColor={values.textColor as string}
+      borderColor={values.borderColor as string}
+      starColor={values.starColor as string}
+      trailColor={values.trailColor as string}
+      hover={values.hover as "lap" | "brighten" | "reveal" | "none"}
+      orbit={values.orbit as number}
+      lap={values.lap as number}
+      direction={values.direction as "clockwise" | "counterclockwise"}
+      stars={values.stars as number}
+      trail={values.trail as number}
+      thickness={values.thickness as number}
+      radius={values.radius as number}
+      glow={values.glow as number}
+      sparkle={values.sparkle as boolean}
+      pressPulse={values.pressPulse as boolean}
+      pressScale={values.pressScale as number}
+      pressDuration={values.pressDuration as number}
+      pressEase={values.pressEase as string}
+    >
+      Get started
+      <svg aria-hidden viewBox="0 0 16 16" className="size-4 fill-none stroke-current stroke-[1.5]" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 8h10M9 4l4 4-4 4" />
+      </svg>
+    </StarBorderButton>
+  ),
   "circle-reveal": ({ values }) => (
     <CircleRevealButton
       color={values.color as string}
@@ -1935,12 +2184,17 @@ export const previews: Record<
       <div className="grid min-h-[560px] w-full place-items-center bg-[#0e0e0e] py-24">{strip}</div>
     );
   },
+  "scroll-velocity": ({ values }) => <ScrollVelocityDemo values={values} />,
   "rising-headline": ({ values }) => <RisingHeadlineDemo values={values} />,
   "count-up": ({ values }) => <CountUpDemo values={values} />,
   "magnetic-text": ({ values }) => <MagneticTextDemo values={values} />,
   "spectrum-text": ({ values }) => <SpectrumTextDemo values={values} />,
   "gradient-sweep-text": ({ values }) => <GradientSweepTextDemo values={values} />,
   "typing-headline": ({ values }) => <TypingHeadlineDemo values={values} />,
+  "decrypted-text": ({ values }) => <DecryptedTextDemo values={values} />,
+  "rising-ink": ({ values }) => <RisingInkDemo values={values} />,
+  "fold-text": ({ values }) => <FoldTextDemo values={values} />,
+  "masked-heading": ({ values }) => <MaskedHeadingDemo values={values} />,
   "cipher-reveal": ({ values }) => <CipherRevealDemo values={values} />,
   // The notion.com hero headline: NotionInter 600 (Inter here), centred and balanced.
   "rotating-pill-headline": ({ values }) => (
@@ -2059,6 +2313,207 @@ export const previews: Record<
         ))}
       </HorizontalScroll>
       <p className="py-40 text-center text-sm text-neutral-500">The page carries on</p>
+    </div>
+  ),
+  "curtain-reveal": ({ values }) => (
+    <PageTransitionDemo settings={JSON.stringify(values)}>
+      {({ page, ...site }) => (
+        <CurtainTransition
+          {...site}
+          from={values.from as CurtainEdge}
+          exit={values.exit as "through" | "back"}
+          coverDuration={values.coverDuration as number}
+          holdDuration={values.holdDuration as number}
+          revealDuration={values.revealDuration as number}
+          coverEase={values.coverEase as string}
+          revealEase={values.revealEase as string}
+          color={values.color as string}
+        >
+          {page}
+        </CurtainTransition>
+      )}
+    </PageTransitionDemo>
+  ),
+  "split-curtain": ({ values }) => (
+    <PageTransitionDemo settings={JSON.stringify(values)}>
+      {({ page, ...site }) => (
+        <SplitCurtainTransition
+          {...site}
+          panels={values.panels as number}
+          layout={values.layout as "columns" | "rows"}
+          motion={values.motion as "meet" | "alternate"}
+          stagger={values.stagger as number}
+          coverDuration={values.coverDuration as number}
+          holdDuration={values.holdDuration as number}
+          revealDuration={values.revealDuration as number}
+          coverEase={values.coverEase as string}
+          revealEase={values.revealEase as string}
+          color={values.color as string}
+        >
+          {page}
+        </SplitCurtainTransition>
+      )}
+    </PageTransitionDemo>
+  ),
+  "pixel-reveal": ({ values }) => (
+    <PageTransitionDemo settings={JSON.stringify(values)}>
+      {({ page, ...site }) => (
+        <PixelTransition
+          {...site}
+          pixelSize={values.pixelSize as number}
+          order={values.order as PixelOrder}
+          scatter={values.scatter as number}
+          coverDuration={values.coverDuration as number}
+          holdDuration={values.holdDuration as number}
+          revealDuration={values.revealDuration as number}
+          pixelDuration={values.pixelDuration as number}
+          color={values.color as string}
+        >
+          {page}
+        </PixelTransition>
+      )}
+    </PageTransitionDemo>
+  ),
+  "slide-transition": ({ values }) => (
+    <PageTransitionDemo settings={JSON.stringify(values)}>
+      {({ page, ...site }) => (
+        <SlideTransition
+          {...site}
+          target={DEMO_TARGET}
+          direction={values.direction as "left" | "right"}
+          gap={values.gap as number}
+          oldTravel={values.oldTravel as number}
+          duration={values.duration as number}
+          ease={values.ease as string}
+          background={values.background as string}
+        >
+          {page}
+        </SlideTransition>
+      )}
+    </PageTransitionDemo>
+  ),
+  "iris-transition": ({ values }) => (
+    <PageTransitionDemo settings={JSON.stringify(values)}>
+      {({ page, ...site }) => (
+        <IrisTransition
+          {...site}
+          target={DEMO_TARGET}
+          mode={values.mode as "open" | "close"}
+          blades={values.blades as number}
+          twist={values.twist as number}
+          originX={values.originX as number}
+          originY={values.originY as number}
+          duration={values.duration as number}
+          ease={values.ease as string}
+        >
+          {page}
+        </IrisTransition>
+      )}
+    </PageTransitionDemo>
+  ),
+  "diagonal-wipe": ({ values }) => (
+    <PageTransitionDemo settings={JSON.stringify(values)}>
+      {({ page, ...site }) => (
+        <DiagonalWipeTransition
+          {...site}
+          target={DEMO_TARGET}
+          angle={values.angle as number}
+          drift={values.drift as number}
+          duration={values.duration as number}
+          ease={values.ease as string}
+        >
+          {page}
+        </DiagonalWipeTransition>
+      )}
+    </PageTransitionDemo>
+  ),
+  "cube-rotation": ({ values }) => (
+    <PageTransitionDemo settings={JSON.stringify(values)}>
+      {({ page, ...site }) => (
+        <CubeTransition
+          {...site}
+          target={DEMO_TARGET}
+          direction={values.direction as "left" | "right" | "up" | "down"}
+          perspective={values.perspective as number}
+          pullBack={values.pullBack as number}
+          shade={values.shade as number}
+          duration={values.duration as number}
+          ease={values.ease as string}
+          background={values.background as string}
+        >
+          {page}
+        </CubeTransition>
+      )}
+    </PageTransitionDemo>
+  ),
+  "crossfade-transition": ({ values }) => (
+    <PageTransitionDemo settings={JSON.stringify(values)}>
+      {({ page, ...site }) => (
+        <CrossfadeTransition
+          {...site}
+          target={DEMO_TARGET}
+          blur={values.blur as number}
+          zoom={values.zoom as number}
+          duration={values.duration as number}
+          ease={values.ease as string}
+          background={values.background as string}
+        >
+          {page}
+        </CrossfadeTransition>
+      )}
+    </PageTransitionDemo>
+  ),
+  "perspective-push": ({ values }) => (
+    <PageTransitionDemo settings={JSON.stringify(values)}>
+      {({ page, ...site }) => (
+        <PerspectivePushTransition
+          {...site}
+          target={DEMO_TARGET}
+          direction={values.direction as "left" | "right"}
+          depth={values.depth as number}
+          perspective={values.perspective as number}
+          spread={values.spread as number}
+          tilt={values.tilt as number}
+          shade={values.shade as number}
+          duration={values.duration as number}
+          ease={values.ease as string}
+          background={values.background as string}
+        >
+          {page}
+        </PerspectivePushTransition>
+      )}
+    </PageTransitionDemo>
+  ),
+  "scroll-mask": ({ values }) => (
+    // Sticky needs a scroll container, so the preview scrolls inside itself.
+    <div className={`${interTightBold.className} h-[720px] w-full overflow-y-auto overscroll-contain`} style={{ background: values.background as string }}>
+      <p className="py-10 text-center text-sm font-normal text-neutral-400">Scroll inside the preview ↓</p>
+      <ScrollMask
+        src="https://images.unsplash.com/photo-1500673587002-1d2548cfba1b?q=80&w=2000&auto=format&fit=crop"
+        alt=""
+        variant={values.variant as ScrollMaskVariant}
+        word={values.word as string}
+        revealContent={values.revealContent as boolean}
+        background={values.background as string}
+        scrollLength={values.scrollLength as number}
+        holdLength={values.holdLength as number}
+        smoothing={values.smoothing as number}
+        initial={values.initial as number}
+        feather={values.feather as number}
+        originX={values.originX as number}
+        originY={values.originY as number}
+        angle={values.angle as number}
+        columns={values.columns as number}
+        stagger={values.stagger as number}
+        zoom={values.zoom as number}
+        overlay={values.overlay as number}
+        radius={values.radius as number}
+        padding={values.padding as number}
+        stickyTop={values.stickyTop as number}
+      >
+        <h2 className="text-5xl leading-none font-bold tracking-[-0.03em] md:text-7xl">Beneath the surface</h2>
+      </ScrollMask>
+      <p className="py-40 text-center text-sm font-normal text-neutral-400">The page carries on</p>
     </div>
   ),
   "showreel-expand": ({ values }) => (
@@ -2896,6 +3351,102 @@ export const previews: Record<
     </section>
   ),
   "gradient-generator": ({ values, setValue }) => <GradientGenerator values={values} setValue={setValue} />,
+  "chroma-waves": ({ values }) => (
+    <section
+      className="relative isolate flex h-[640px] min-w-0 items-end overflow-hidden px-6 py-14 md:px-16"
+      style={{ background: values.background as string }}
+    >
+      <ChromaWaves
+        className="absolute inset-0 -z-10"
+        color={values.color as string}
+        glowColor={values.glowColor as string}
+        background={values.background as string}
+        speed={values.speed as number}
+        waves={values.waves as number}
+        distortion={values.distortion as number}
+        chroma={values.chroma as number}
+        flatness={values.flatness as number}
+        variation={values.variation as number}
+        angle={values.angle as number}
+        lens={values.lens as number}
+        lensRadius={values.lensRadius as number}
+        grain={values.grain as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      {/* The waves pass from white to black, so the copy needs its own dark ground. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 h-[58%]"
+        style={{ background: `linear-gradient(to top, ${values.background} 55%, transparent)` }}
+      />
+      <div className="flex max-w-[620px] flex-col gap-4 text-white">
+        <h2 className="text-4xl leading-[1.05] font-medium tracking-[-0.03em] md:text-6xl">Light, bent to your will.</h2>
+        <p className="text-base text-white/75 md:text-lg">Turn raw signal into something people stop to look at.</p>
+      </div>
+    </section>
+  ),
+  "gradient-ascii": ({ values }) => (
+    <section className="relative isolate flex h-[640px] min-w-0 items-end justify-center overflow-hidden bg-[#08090D] px-6 pb-12 md:px-16 md:pb-14">
+      <GradientAscii
+        className="absolute inset-0 -z-10"
+        shape={values.shape as GradientAsciiProps["shape"]}
+        clickEffect={values.clickEffect as GradientAsciiProps["clickEffect"]}
+        background={values.background as string}
+        color1={values.color1 as string}
+        color2={values.color2 as string}
+        color3={values.color3 as string}
+        characters={values.characters as string}
+        cellSize={values.cellSize as number}
+        density={values.density as number}
+        glyphs={values.glyphs as number}
+        glow={values.glow as number}
+        gradient={values.gradient as number}
+        softness={values.softness as number}
+        scale={values.scale as number}
+        speed={values.speed as number}
+        drift={values.drift as number}
+        flicker={values.flicker as number}
+        scramble={values.scramble as number}
+        grain={values.grain as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        intro={values.intro as boolean}
+        paused={values.paused as boolean}
+      />
+      <div className="flex max-w-[620px] flex-col items-center gap-4 text-center text-white">
+        <h2 className="text-4xl leading-[1.05] font-medium tracking-[-0.03em] md:text-6xl">Every signal, in plain sight.</h2>
+        <p className="text-base text-white/75 md:text-lg">Watch your systems wake up, one character at a time.</p>
+      </div>
+    </section>
+  ),
+  iridescence: ({ values }) => (
+    <section className="relative isolate flex h-[640px] min-w-0 items-center overflow-hidden bg-[#9CC4FC] px-6 md:px-16">
+      <Iridescence
+        className="absolute inset-0 -z-10"
+        color1={values.color1 as string}
+        color2={values.color2 as string}
+        color3={values.color3 as string}
+        color4={values.color4 as string}
+        speed={values.speed as number}
+        cycle={values.cycle as number}
+        scale={values.scale as number}
+        crease={values.crease as number}
+        bend={values.bend as number}
+        angle={values.angle as number}
+        spread={values.spread as number}
+        sheen={values.sheen as number}
+        stir={values.stir as number}
+        swirl={values.swirl as boolean}
+        grain={values.grain as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      <div className="flex max-w-[560px] flex-col gap-5 text-[#11123A]">
+        <h2 className="text-4xl leading-[1.05] font-medium tracking-[-0.03em] md:text-6xl">See your work in a new light.</h2>
+        <p className="text-base md:text-lg">One place for every idea, from first sketch to launch.</p>
+      </div>
+    </section>
+  ),
   "neon-marble": ({ values }) => (
     <section className="relative isolate flex h-[640px] min-w-0 items-center overflow-hidden bg-[#3A1468] px-6 md:px-16">
       <NeonMarble
