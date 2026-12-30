@@ -84,6 +84,14 @@ import { LayerCascade } from "./shaders/backgrounds/layer-cascade";
 import { RibbonWave } from "./shaders/backgrounds/ribbon-wave";
 import { PrismFlow } from "./shaders/backgrounds/prism-flow";
 import { GradientGenerator } from "@/components/gradient-generator";
+import { GradientBars } from "./shaders/backgrounds/gradient-bars";
+import { CombedLight } from "./shaders/backgrounds/combed-light";
+import { DitherGlow } from "./shaders/backgrounds/dither-glow";
+import { LightLeak } from "./shaders/backgrounds/light-leak";
+import { SilkVeils } from "./shaders/backgrounds/silk-veils";
+import { DuskRays } from "./shaders/backgrounds/dusk-rays";
+import { LightBlades } from "./shaders/backgrounds/light-blades";
+import { FlutedLettering } from "./shaders/backgrounds/fluted-lettering";
 import { ChromaWaves } from "./shaders/backgrounds/chroma-waves";
 import { GradientAscii, type GradientAsciiProps } from "./shaders/backgrounds/gradient-ascii";
 import { Iridescence } from "./shaders/backgrounds/iridescence";
@@ -3351,6 +3359,296 @@ export const previews: Record<
     </section>
   ),
   "gradient-generator": ({ values, setValue }) => <GradientGenerator values={values} setValue={setValue} />,
+  "gradient-bars": ({ values }) => (
+    <section
+      className="relative isolate flex h-[760px] min-w-0 flex-col items-center justify-end overflow-hidden px-6 pb-12 text-center text-white md:px-14 md:pb-14"
+      style={{ background: values.background as string }}
+    >
+      <GradientBars
+        className="absolute inset-0 -z-10"
+        color1={values.color1 as string}
+        color2={values.color2 as string}
+        color3={values.color3 as string}
+        background={values.background as string}
+        bars={values.bars as number}
+        offset={values.offset as number}
+        scale={values.scale as number}
+        length={values.length as number}
+        uneven={values.uneven as number}
+        fold={values.fold as number}
+        intensity={values.intensity as number}
+        speed={values.speed as number}
+        lift={values.lift as number}
+        liftRadius={values.liftRadius as number}
+        grain={values.grain as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      <h2 className="max-w-[820px] text-4xl leading-[1.02] font-medium tracking-[-0.04em] text-balance md:text-6xl">
+        Every tide, mapped by morning.
+      </h2>
+      <p className="mt-4 max-w-[440px] text-base text-pretty text-white/85 md:text-lg">
+        Harbour depths, currents and berth times in one chart your whole crew can read.
+      </p>
+      <span className="mt-6 rounded-full bg-white px-6 py-3 text-sm font-medium text-[#03141A]">Open the chart</span>
+    </section>
+  ),
+  "combed-light": ({ values }) => (
+    <section
+      className="relative isolate flex h-[720px] min-w-0 flex-col items-start justify-end overflow-hidden px-6 pb-12 text-[#FFF6E6] md:px-14 md:pb-14"
+      style={{ background: values.background as string }}
+    >
+      <CombedLight
+        className="absolute inset-0 -z-10"
+        background={values.background as string}
+        lineColor={values.lineColor as string}
+        glowColor={values.glowColor as string}
+        highlightColor={values.highlightColor as string}
+        originX={values.originX as number}
+        originY={values.originY as number}
+        spacing={values.spacing as number}
+        thickness={values.thickness as number}
+        reach={values.reach as number}
+        intensity={values.intensity as number}
+        bend={values.bend as number}
+        shimmer={values.shimmer as number}
+        speed={values.speed as number}
+        comb={values.comb as number}
+        combRadius={values.combRadius as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      <h2 className="max-w-[560px] text-5xl leading-none font-medium tracking-[-0.04em] text-balance md:text-7xl">
+        Pressed once, played for life.
+      </h2>
+      <p className="mt-5 max-w-[380px] text-base text-pretty text-[#FFF6E6]/85 md:text-lg">
+        Small-run vinyl for independent labels, cut and pressed under one roof.
+      </p>
+      <span className="mt-8 rounded-full bg-[#FFF6E6] px-6 py-3 text-sm font-medium text-[#0C0805]">Price a pressing</span>
+    </section>
+  ),
+  "dither-glow": ({ values }) => (
+    <section
+      className="relative isolate flex h-[720px] min-w-0 flex-col items-start overflow-hidden px-6 pt-16 text-[#F4FBEA] md:justify-center md:px-14 md:pt-0"
+      style={{ background: values.background as string }}
+    >
+      <DitherGlow
+        className="absolute inset-0 -z-10"
+        background={values.background as string}
+        shadeColor={values.shadeColor as string}
+        glowColor={values.glowColor as string}
+        coreColor={values.coreColor as string}
+        pixelSize={values.pixelSize as number}
+        gap={values.gap as number}
+        position={values.position as number}
+        width={values.width as number}
+        intensity={values.intensity as number}
+        sway={values.sway as number}
+        speed={values.speed as number}
+        spotlight={values.spotlight as number}
+        spotlightRadius={values.spotlightRadius as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      <h2 className="max-w-[520px] text-5xl leading-none font-medium tracking-[-0.04em] text-balance md:text-7xl">
+        Know your soil before you sow.
+      </h2>
+      <p className="mt-5 max-w-[380px] text-base text-pretty text-[#F4FBEA]/85 md:text-lg">
+        Sensors in the field, a forecast on your phone, and one clear answer each morning.
+      </p>
+      <span className="mt-8 rounded-full bg-[#F4FBEA] px-6 py-3 text-sm font-medium text-[#0A2A20]">Order a sensor</span>
+    </section>
+  ),
+  "light-leak": ({ values }) => (
+    <section
+      className="relative isolate flex h-[720px] min-w-0 flex-col items-center justify-center overflow-hidden px-6 text-center text-white md:px-24"
+      style={{ background: values.background as string }}
+    >
+      <LightLeak
+        className="absolute inset-0 -z-10"
+        color1={values.color1 as string}
+        color2={values.color2 as string}
+        color3={values.color3 as string}
+        background={values.background as string}
+        depth={values.depth as number}
+        intensity={values.intensity as number}
+        variation={values.variation as number}
+        patches={values.patches as number}
+        sides={values.sides as number}
+        ends={values.ends as number}
+        flare={values.flare as number}
+        speed={values.speed as number}
+        reach={values.reach as number}
+        reachRadius={values.reachRadius as number}
+        grain={values.grain as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      <h2 className="max-w-[760px] text-5xl leading-none font-medium tracking-[-0.04em] text-balance md:text-7xl">
+        Films made in one night.
+      </h2>
+      <p className="mt-5 max-w-[250px] text-base text-pretty text-white/90 md:max-w-[420px] md:text-lg">
+        Forty crews, twelve hours, one screening at sunrise. Lisbon, 6 June.
+      </p>
+      <span className="mt-8 rounded-full bg-white px-6 py-3 text-sm font-medium text-[#050918]">Enter your crew</span>
+    </section>
+  ),
+  "silk-veils": ({ values }) => (
+    <section
+      className="relative isolate flex h-[640px] min-w-0 justify-center overflow-hidden px-6 pt-16 md:px-12 md:pt-20"
+      style={{ background: values.pageColor as string }}
+    >
+      <SilkVeils
+        className="absolute inset-0 -z-10"
+        silkColor={values.silkColor as string}
+        deepColor={values.deepColor as string}
+        lightColor={values.lightColor as string}
+        creaseColor={values.creaseColor as string}
+        pageColor={values.pageColor as string}
+        fade={values.fade as number}
+        scale={values.scale as number}
+        angle={values.angle as number}
+        flow={values.flow as number}
+        contrast={values.contrast as number}
+        softness={values.softness as number}
+        crease={values.crease as number}
+        speed={values.speed as number}
+        breeze={values.breeze as number}
+        breezeRadius={values.breezeRadius as number}
+        grain={values.grain as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      <div className="flex max-w-[640px] flex-col items-center gap-4 text-center text-[#0B2B29]">
+        <h2 className="text-4xl leading-[1.05] font-medium tracking-[-0.03em] text-balance md:text-6xl">Sleep that fits your shift.</h2>
+        <p className="text-base text-pretty text-[#0B2B29]/75 md:text-lg">A bedtime plan for people who work nights.</p>
+        <span className="mt-1 rounded-full bg-[#0B2B29] px-5 py-2.5 text-sm font-medium text-white">Build my plan</span>
+      </div>
+    </section>
+  ),
+  "dusk-rays": ({ values }) => (
+    <section
+      className="relative isolate flex h-[640px] min-w-0 items-end overflow-hidden px-6 py-10 md:px-12 md:py-12"
+      style={{ background: values.background as string }}
+    >
+      <DuskRays
+        className="absolute inset-0 -z-10"
+        innerColor={values.innerColor as string}
+        middleColor={values.middleColor as string}
+        outerColor={values.outerColor as string}
+        glowColor={values.glowColor as string}
+        background={values.background as string}
+        originX={values.originX as number}
+        originY={values.originY as number}
+        rays={values.rays as number}
+        length={values.length as number}
+        softness={values.softness as number}
+        twist={values.twist as number}
+        intensity={values.intensity as number}
+        glowSize={values.glowSize as number}
+        speed={values.speed as number}
+        follow={values.follow as number}
+        grain={values.grain as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      <figure className="flex max-w-[620px] flex-col gap-6 text-white">
+        <blockquote className="text-2xl leading-[1.2] font-medium tracking-[-0.02em] md:text-4xl">
+          “We stopped chasing invoices in March. Nobody has asked for the old way back.”
+        </blockquote>
+        <figcaption className="text-sm text-white/75">
+          <span className="font-medium text-white">Amara Lindqvist</span>, finance lead at Calder &amp; Finch
+        </figcaption>
+      </figure>
+    </section>
+  ),
+  "light-blades": ({ values }) => (
+    <section
+      className="relative isolate flex h-[640px] min-w-0 items-end overflow-hidden px-6 py-10 md:px-12 md:py-12"
+      style={{ background: values.background as string }}
+    >
+      <LightBlades
+        className="absolute inset-0 -z-10"
+        streakColor={values.streakColor as string}
+        coreColor={values.coreColor as string}
+        tailColor={values.tailColor as string}
+        background={values.background as string}
+        bladeWidth={values.bladeWidth as number}
+        angle={values.angle as number}
+        bow={values.bow as number}
+        length={values.length as number}
+        sharpness={values.sharpness as number}
+        sheen={values.sheen as number}
+        tail={values.tail as number}
+        offset={values.offset as number}
+        lightX={values.lightX as number}
+        lightY={values.lightY as number}
+        lightSize={values.lightSize as number}
+        glow={values.glow as number}
+        speed={values.speed as number}
+        follow={values.follow as number}
+        grain={values.grain as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      {/* Keeps the copy readable when the light leans towards it. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 h-[52%]"
+        style={{ background: `linear-gradient(to top, ${values.background} 35%, transparent)` }}
+      />
+      <div className="flex max-w-[560px] flex-col items-start gap-4 text-white">
+        <h2 className="text-4xl leading-[1.05] font-medium tracking-[-0.03em] md:text-5xl">Meet Nightshift 2.</h2>
+        <p className="text-base text-white/75 md:text-lg">Your overnight reports, finished before the first coffee.</p>
+        <span className="mt-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-[#060D2B]">Join the waitlist</span>
+      </div>
+    </section>
+  ),
+  "fluted-lettering": ({ values }) => (
+    <section
+      className="relative isolate flex h-[640px] min-w-0 items-end overflow-hidden px-6 py-10 md:px-12"
+      style={{ background: values.deepColor as string }}
+    >
+      <FlutedLettering
+        className="absolute inset-0 -z-10"
+        text={values.text as string}
+        textColor={values.textColor as string}
+        lightColor={values.lightColor as string}
+        deepColor={values.deepColor as string}
+        glowColor={values.glowColor as string}
+        textWidth={values.textWidth as number}
+        textY={values.textY as number}
+        fontWeight={values.fontWeight as number}
+        fluteWidth={values.fluteWidth as number}
+        refraction={values.refraction as number}
+        angle={values.angle as number}
+        frost={values.frost as number}
+        fringe={values.fringe as number}
+        shine={values.shine as number}
+        horizon={values.horizon as number}
+        glow={values.glow as number}
+        speed={values.speed as number}
+        sway={values.sway as number}
+        light={values.light as number}
+        lightRadius={values.lightRadius as number}
+        grain={values.grain as number}
+        maxPixelRatio={values.maxPixelRatio as number}
+        paused={values.paused as boolean}
+      />
+      <h2 className="sr-only">{values.text as string}</h2>
+      <div className="flex w-full flex-wrap items-end justify-between gap-5 text-white">
+        <p className="max-w-[340px] text-xl leading-snug font-medium tracking-[-0.02em] md:text-2xl">
+          Quiet, steady heating for older homes.
+        </p>
+        <span
+          className="rounded-full px-5 py-2.5 text-sm font-medium"
+          style={{ background: "#FFF4EC", color: "#7D0A42" }}
+        >
+          Plan your system
+        </span>
+      </div>
+    </section>
+  ),
   "chroma-waves": ({ values }) => (
     <section
       className="relative isolate flex h-[640px] min-w-0 items-end overflow-hidden px-6 py-14 md:px-16"

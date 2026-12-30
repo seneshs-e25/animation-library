@@ -5,8 +5,8 @@ import { LevelBrowser } from "@/components/level-browser";
 
 const pillars: Record<string, string> = {
   interactions: "Micro-interactions on small UI: button hovers and image hovers.",
-  animations: "Section-level motion: text effects, scroll triggers, carousels, pin scrollers, tabs and accordions.",
-  shaders: "GPU-driven visuals for heroes and backgrounds.",
+  animations: "Section-level motion: text effects, scroll triggers, carousels, pin scrollers, tabs, accordions, and page and route transitions.",
+  shaders: "GPU-driven backgrounds for heroes and full-width sections.",
 };
 
 const steps = [
